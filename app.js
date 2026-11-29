@@ -1,5 +1,23 @@
 (() => {
 "use strict";
+/* ---------- desktop: show the app inside an iPhone 18 Pro Max mockup (iframe keeps map input exact when scaled) ---------- */
+if (window.__mock) {
+  const q = new URLSearchParams(location.search); q.set("app", "1");
+  const stage = document.createElement("div"); stage.className = "mock-stage";
+  stage.innerHTML = `<div class="device-box"><div class="device"><i class="btn l1"></i><i class="btn l2"></i><i class="btn l3"></i><i class="btn r1"></i><i class="btn r2"></i>
+    <iframe title="bubble prototype" src="${location.pathname}?${q}" allow="camera; microphone; geolocation; accelerometer; gyroscope; magnetometer"></iframe></div></div>
+    <aside class="mock-side"><div class="mk">bubble</div><p>a map of things people left behind. walk within 50 m to open them.</p>
+    <p>hold the map to teleport · tap a pin twice to open · + to leave something</p><div class="qr" id="mockQr"></div><p>scan to open on your phone — ar uses the camera there.</p></aside>`;
+  document.body.appendChild(stage);
+  const box = stage.querySelector(".device-box"), dev = stage.querySelector(".device");
+  const fit = () => { const s = Math.min(1, (innerHeight - 48) / 986, (innerWidth - 48) / 470); dev.style.transform = `scale(${s})`; box.style.width = 470 * s + "px"; box.style.height = 986 * s + "px"; };
+  fit(); addEventListener("resize", fit);
+  addEventListener("storage", e => { if (e.key === "bubble.theme" && e.newValue) document.documentElement.dataset.theme = e.newValue; });
+  const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+  sc.onload = () => { try { new QRCode(document.getElementById("mockQr"), { text: location.origin + location.pathname, width: 224, height: 224, colorDark: "#111111", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M }); } catch (e) {} };
+  document.head.appendChild(sc);
+  return;
+}
 const SEED = window.BUBBLE_SEED;
 const REACH = 50; // metres
 const $ = s => document.querySelector(s);
@@ -316,6 +334,7 @@ function render(dir = 0) {
   }
   if (!base) { shownBase = null; refresh(); }
   $("#mapUI").hidden = !!(top && top.id === "pick");
+  document.documentElement.classList.toggle("ar-on", !!(top && top.id === "ar"));
   if (top && top.id === "pick" && dir < 0) updatePick();
   if (top && OVERLAYS.includes(top.id) && dir > 0) views[top.id](top.params);
 }
