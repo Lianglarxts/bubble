@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0A0A0B">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("bubble.theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>bubble</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <!-- MAP -->
+  <div id="map"></div>
+  <div id="gridVeil"></div>
+  <section id="mapUI">
+    <header class="topbar">
+      <span class="mark">bubble</span>
+      <span class="spacer"></span>
+      <button class="round theme-btn" id="themeBtn" aria-label="switch light or dark"></button>
+      <button class="round" data-go="post" aria-label="leave something">+</button>
+      <button class="round me-btn" data-go="me" aria-label="my page"><span class="me-dot"></span></button>
+    </header>
+    <div class="microrow">
+      <span class="mono soft" id="coordLabel">—</span>
+      <span class="mono soft" id="pinCount">—</span>
+    </div>
+    <div class="microrow bottom">
+      <button class="mono soft" id="modeLabel" data-go="teleport">hold map to teleport</button>
+    </div>
+    <div class="dock" id="dock">
+      <div class="pill" id="dockPill">
+        <div class="pill-list" id="dockList"></div>
+        <button class="pill-main" id="dockMain">
+          <span class="pill-thumb" id="dockThumb"></span>
+          <span class="pill-txt"><span class="pill-t" id="dockTitle">—</span><span class="pill-s" id="dockSub">—</span></span>
+        </button>
+        <button class="pill-chev" id="dockChev" aria-label="more pins">⌃</button>
+      </div>
+      <button class="viewfinder" id="dockAr" aria-label="ar"><i></i></button>
+    </div>
+  </section>
+
+  <!-- PICK A SPOT (step 1 of posting) -->
+  <section id="pick" hidden>
+    <header class="topbar"><button class="round" data-back aria-label="cancel">×</button><span class="spacer"></span><span class="tag mono">01 / 04 · pick a spot</span><span class="spacer"></span><button class="round" id="pkMe" aria-label="back to me">◎</button></header>
+    <p class="mono pk-hint"><span id="pkHint">drag the map · pins live within 50 m of you</span></p>
+    <div class="crosshair" id="pkCross"><div class="cs"><div class="stamp blank xs sq"><div class="st-in" data-i="+"></div></div></div><i class="stick"></i><i class="dot"></i></div>
+    <div class="dock">
+      <button class="pill solo" id="pkGo"><span class="pill-thumb" id="pkThumb" hidden></span><span class="pill-txt"><span class="pill-t" id="pkT">pin a new spot here</span><span class="pill-s" id="pkS">—</span></span><span class="pill-icon">→</span></button>
+    </div>
+  </section>
+
+  <!-- TELEPORT -->
+  <section id="teleport" class="sheet" hidden>
+    <div class="sheet-inner">
+      <div class="row"><span class="mono coral" id="tpMode">test mode ● location simulated</span><button class="mono soft" data-close>close</button></div>
+      <h2 class="h2">teleport</h2>
+      <p class="mono soft">tap anywhere on the map, or jump to</p>
+      <ul id="placeList" class="rows"></ul>
+      <div class="rows">
+        <div class="row line"><span class="mono">walk mode · drag yourself</span><button class="toggle" id="walkToggle"><i></i></button></div>
+        <div class="row line"><span class="mono">real gps</span><button class="toggle" id="gpsToggle"><i></i></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLACE (open + locked) -->
+  <section id="place" class="screen" hidden>
+    <header class="topbar sticky"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><span class="tag mono" id="plTag"></span><span class="spacer"></span><button class="round" id="plAr" aria-label="ar">◎</button></header>
+    <div class="hero">
+      <div class="cascade" id="plCascade"></div>
+      <div class="hero-title"><span class="mono soft" id="plNo"></span><h1 class="h1" id="plName"></h1></div>
+    </div>
+    <div class="metarow"><span class="mono soft" id="plMeta"></span><span class="mono soft" id="plDist"></span></div>
+    <div class="cells" id="plCells"></div>
+    <p class="mood" id="plMood"></p>
+    <div class="endspace"></div>
+    <div class="dock in-screen">
+      <button class="pill solo" id="plAction"><span class="pill-txt"><span class="pill-t" id="plActT"></span><span class="pill-s" id="plActS"></span></span><span class="pill-icon" id="plActI">+</span></button>
+      <button class="viewfinder" id="plAr2" aria-label="ar"><i></i></button>
+    </div>
+  </section>
+
+  <!-- VIEWER (stamp detail) -->
+  <section id="viewer" class="overlay" hidden>
+    <div class="vw-sheet" id="vwSheet">
+      <header class="topbar"><button class="round" id="vwClose" aria-label="close">⌄</button><span class="spacer"></span><span class="tag mono" id="vwTag"></span><span class="spacer"></span><button class="round" id="vwSave" aria-label="save">♡</button></header>
+      <div class="vw-stage" id="vwStage"></div>
+      <div class="vw-count" id="vwCount"><span id="vwNum">01</span></div>
+      <div class="vw-info">
+        <div class="row"><span class="mono" id="vwAuthor"></span><span class="mono soft" id="vwIdx"></span></div>
+        <p class="note" id="vwNote"></p>
+        <button class="mono soft" id="vwComBtn"></button>
+      </div>
+      <form class="writebar" id="vwForm"><input id="vwInput" placeholder="add a note…" autocomplete="off" maxlength="280"><button aria-label="send">↑</button></form>
+      <div class="drawer" id="vwDrawer" hidden>
+        <div class="row"><span class="mono soft">comments</span><button class="mono soft" id="vwDrawerClose">close</button></div>
+        <ul class="comments" id="vwComments"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- AR -->
+  <section id="ar" class="screen" hidden>
+    <video id="arVideo" playsinline muted autoplay></video>
+    <div id="arFallback"></div>
+    <div class="scrim top"></div><div class="scrim bottom"></div>
+    <div id="arField"></div>
+    <header class="topbar"><button class="round glass" data-back aria-label="close">×</button><span class="spacer"></span><span class="tag mono" id="arStatus"></span></header>
+    <p class="mono center ar-dir" id="arDir"></p>
+    <div id="arSealed" class="ar-bottom" hidden>
+      <div class="big-num" id="arDist"></div>
+      <p class="mono soft">they open when you're within 50 m</p>
+      <div class="progress"><span id="arProg"></span></div>
+      <div class="row"><span class="mono soft" id="arFrom"></span><span class="mono soft">50 m</span></div>
+      <div class="row"><button class="chip" id="arStep" hidden>step 20 m closer</button><span class="spacer"></span><button class="chip" data-back>grid</button></div>
+    </div>
+    <div id="arCard" class="ar-bottom" hidden>
+      <p class="mono soft" id="acMeta"></p>
+      <p class="note" id="acNote"></p>
+      <div class="row"><button class="chip on" id="acSave">save</button><button class="chip" id="acComment">comment</button></div>
+    </div>
+    <p class="mono center ar-hint" id="arHint"></p>
+  </section>
+
+  <!-- POST 1: name the new spot -->
+  <section id="post1" class="screen" hidden>
+    <header class="topbar"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><span class="mono soft">02 / 04</span></header>
+    <div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+    <h2 class="h2 pad">name this<br>spot</h2>
+    <div class="spot-meta"><div class="stamp blank xs"><div class="st-in" data-i="new"></div></div><p class="mono soft" id="p1Meta"></p></div>
+    <div class="pad"><input id="p1Name" class="field" placeholder="the bench under the bridge…" maxlength="40" autocomplete="off"></div>
+    <p class="mono soft pad" style="margin-top:12px">a name helps the next person find it</p>
+    <div class="dock in-screen"><button class="pill solo" id="p1Next"><span class="pill-txt"><span class="pill-t">next</span><span class="pill-s">add material</span></span><span class="pill-icon">→</span></button></div>
+  </section>
+
+  <!-- POST 2 -->
+  <section id="post2" class="screen" hidden>
+    <header class="topbar"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><span class="mono soft">03 / 04</span></header>
+    <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+    <div class="seg pad" id="p2Tabs"><button data-t="photo">photo</button><button data-t="voice">voice</button><button data-t="text">text</button></div>
+    <div id="p2Photo" class="p2pane">
+      <label class="frame" id="p2Guide"><input type="file" accept="image/*" capture="environment" id="p2File" hidden><span class="mono soft" id="p2GuideText">tap to frame what you noticed</span></label>
+    </div>
+    <div id="p2Voice" class="p2pane" hidden>
+      <div class="wave big" id="p2Wave"></div>
+      <div class="big-num center" id="p2Timer">0:00</div>
+      <div class="center"><button class="rec" id="p2Rec" aria-label="record"><i></i></button></div>
+      <audio id="p2Audio" controls hidden></audio>
+    </div>
+    <div id="p2Text" class="p2pane" hidden>
+      <textarea id="p2TextArea" class="area" maxlength="280" placeholder="what did you notice?"></textarea>
+    </div>
+    <div class="dock in-screen"><button class="pill solo" id="p2Next"><span class="pill-txt"><span class="pill-t">next</span><span class="pill-s" id="p2Hint"></span></span><span class="pill-icon">→</span></button></div>
+  </section>
+
+  <!-- POST 3 -->
+  <section id="post3" class="screen" hidden>
+    <header class="topbar"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><span class="mono soft">04 / 04</span></header>
+    <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <div class="p3prev"><div id="p3Stamp"></div><div><p class="mono soft" id="p3Meta"></p><p class="h3" id="p3Title"></p></div></div>
+    <p class="mono soft pad">appear as</p>
+    <div class="seg pad" id="p3Who"><button data-who="name" id="p3Name"></button><button data-who="anon">anonymous</button></div>
+    <p class="mono soft pad">note</p>
+    <textarea id="p3Note" class="area small pad-x" maxlength="280" placeholder="leave a line for whoever walks here next…"></textarea>
+    <div class="row pad"><span class="mono soft">comments</span><button class="toggle on" id="p3Comments"><i></i></button></div>
+    <div class="dock in-screen"><button class="pill solo light" id="p3Post"><span class="pill-txt"><span class="pill-t">post</span><span class="pill-s" id="p3Where"></span></span><span class="pill-icon">↑</span></button></div>
+  </section>
+
+  <!-- POSTED -->
+  <section id="posted" class="screen" hidden>
+    <div class="posted-grid" id="poGrid"></div>
+    <h1 class="h1 pad">floating.</h1>
+    <p class="mono soft pad" id="poMeta"></p>
+    <div class="dock in-screen"><button class="pill solo" id="poMap"><span class="pill-txt"><span class="pill-t">back to map</span><span class="pill-s" id="poWhere"></span></span><span class="pill-icon">→</span></button><button class="viewfinder" id="poAr" aria-label="ar"><i></i></button></div>
+  </section>
+
+  <!-- ME (calendar) -->
+  <section id="me" class="screen" hidden>
+    <header class="topbar sticky"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><button class="tag mono" id="meName"></button><input id="meNameInput" class="tag mono" hidden maxlength="20"><span class="spacer"></span><button class="round" id="meNext" aria-label="next month">›</button></header>
+    <div class="hero">
+      <div class="cascade" id="meCascade"></div>
+      <div class="hero-title"><span class="mono soft" id="meYear"></span><h1 class="h1" id="meMonth"></h1></div>
+    </div>
+    <div class="cal-head" id="calHead"></div>
+    <div class="cal" id="cal"></div>
+    <div class="metarow"><span class="mono soft" id="meStats"></span><button class="mono soft" id="mePrev">‹ prev month</button></div>
+    <div class="endspace"></div>
+    <div class="dock in-screen"><div class="seg float" id="meTabs"><button data-t="saved">saved</button><button data-t="mine">my archive</button></div></div>
+  </section>
+
+  <div id="fly"></div>
+  <div id="toast" class="mono" hidden></div>
+  <div id="ripple"></div>
+</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

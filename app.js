@@ -1,0 +1,857 @@
+(() => {
+"use strict";
+const SEED = window.BUBBLE_SEED;
+const REACH = 50; // metres
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const appEl = $("#app");
+
+/* ---------------- storage (per-device, demo only) ---------------- */
+const KEY = "bubble.v2";
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+S = Object.assign({ me: { lat: SEED.start.lat, lng: SEED.start.lng }, mode: "test", walk: true, name: "haneul",
+  since: Date.now(), saved: null, savedAt: {}, posts: [], pins: [], comments: {} }, S);
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast("phone storage full — fewer photos please"); } }
+
+const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const MONTHS_L = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+function dateOf(m) {
+  if (m.ts) return new Date(m.ts);
+  const r = /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+(\d+)/.exec(m.time || "");
+  if (r) return new Date(2026, MONTHS.indexOf(r[1]), +r[2], 12);
+  const a = /(\d+) days ago/.exec(m.time || ""); if (a) return new Date(Date.now() - a[1] * 864e5);
+  return new Date();
+}
+if (!S.saved) { // first run: a few saves so My Page isn't empty
+  S.saved = ["m16", "m01", "m07", "m12", "m14", "m20"];
+  for (const id of S.saved) { const m = SEED.materials.find(x => x.id === id); S.savedAt[id] = dateOf(m).getTime(); }
+  save();
+}
+
+const places = () => SEED.places.concat(S.pins);
+const placeById = id => places().find(p => p.id === id);
+const placeIndex = p => places().indexOf(p) + 1;
+const materials = () => SEED.materials.concat(S.posts);
+const matById = id => materials().find(m => m.id === id);
+const matsOf = p => materials().filter(m => m.place === p.id).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+const commentsOf = id => (SEED.comments[id] || []).concat(S.comments[id] || []);
+const myMats = () => SEED.materials.filter(m => m.author === "haneul").concat(S.posts.filter(m => m.author === S.name || m.mine));
+
+/* ---------------- geo ---------------- */
+const rad = d => d * Math.PI / 180;
+function dist(a, b) {
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+function bearing(a, b) {
+  const y = Math.sin(rad(b.lng - a.lng)) * Math.cos(rad(b.lat));
+  const x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(rad(b.lng - a.lng));
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+function moveToward(a, b, metres) {
+  const d = dist(a, b); if (d <= metres) return { lat: b.lat, lng: b.lng };
+  const t = metres / d; return { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t };
+}
+const fmtD = m => m < 1000 ? Math.round(m) + " m" : (m / 1000).toFixed(1) + " km";
+const angDiff = (a, b) => ((a - b + 540) % 360) - 180;
+const isNear = p => dist(S.me, p) <= REACH;
+
+/* ---------------- ui helpers ---------------- */
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = true; void t.offsetWidth; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2200); }
+function waveHTML(seed, n = 26) { let s = ""; let x = seed * 9301 + 49297; for (let i = 0; i < n; i++) { x = (x * 9301 + 49297) % 233280; const h = 6 + (x / 233280) * 34 * (0.5 + 0.5 * Math.sin(i / 3)); s += `<span style="height:${h.toFixed(0)}px"></span>`; } return s; }
+function barsHTML(seed, n = 9) { let s = ""; let x = seed * 9301 + 49297; for (let i = 0; i < n; i++) { x = (x * 9301 + 49297) % 233280; s += `<span style="height:${(20 + (x / 233280) * 80).toFixed(0)}%"></span>`; } return s; }
+const hashNum = id => [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7);
+const timeNow = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase();
+const firstImage = p => (matsOf(p).find(m => m.type === "photo") || {}).src;
+const vib = p => { if (navigator.vibrate) navigator.vibrate(p); };
+const durTxt = s => `${Math.floor((s || 0) / 60)}:${pad(Math.round(s || 0) % 60)}`;
+
+/* stamp: the one visual unit for every material */
+const FS = { xs: 0, sm: 9, md: 12, lg: 24 };
+const shapeOf = m => m.type === "text" ? "sq" : m.type === "voice" ? "wide" : (hashNum(m.id) % 3 === 0 ? "sq" : "");
+const ratioOf = () => 1; // bubbles are round
+function stampHTML(m, o = {}) {
+  const size = o.size || "sm", sealed = !!o.sealed;
+  const cls = ["stamp", m.type, size, "b" + (hashNum(m.id) % 3), sealed ? "sealed" : "", m.mine ? "mine" : "", o.cls || ""].join(" ");
+  let inner = "", st = `--fs:${FS[size]}px;`;
+  if (m.type === "photo") st += sealed ? `--img:url('${esc(m.src)}')` : `background-image:url('${esc(m.src)}')`;
+  else if (m.type === "text" && size !== "xs") { const t = m.text || ""; const max = size === "lg" ? 140 : size === "md" ? 56 : 30; inner = esc(t.length > max ? t.slice(0, max - 1) + "…" : t); }
+  else if (m.type === "voice" && size !== "xs") inner = `<div class="w">${barsHTML(hashNum(m.id), size === "lg" ? 15 : 9)}</div><div class="d">${durTxt(m.dur)}</div>`;
+  return `<div class="${cls}" data-mid="${esc(m.id)}" style="${o.style || ""}"><div class="st-in" style="${st}">${inner}</div></div>`;
+}
+const blankStamp = (label, cls = "") => `<div class="stamp blank xs ${cls}"><div class="st-in" data-i="${esc(label)}"></div></div>`;
+
+/* ---------------- map ---------------- */
+const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron",
+  center: [S.me.lng, S.me.lat], zoom: 15, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxZoom: 19 });
+map.touchZoomRotate.disableRotation();
+map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
+const mapEl = $("#map");
+const PAL = {
+  dark:  { land: "#0D0D0F", landuse: "#101012", green: "#111613", wood: "#121814", water: "#141C26", road: "#232327", minor: "#1A1A1D", building: "#151518", reach: "#ECE7DC" },
+  light: { land: "#EFEBE3", landuse: "#EAE6DC", green: "#DCE2D0", wood: "#D5DDC7", water: "#C9D7E6", road: "#FFFFFF", minor: "#F8F6F1", building: "#E2DDD2", reach: "#151515" } };
+let theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+let C = PAL[theme];
+function restyle() {
+  for (const l of map.getStyle().layers) {
+    const id = l.id, sl = l["source-layer"] || "";
+    try {
+      if (l.type === "symbol" || l.type === "fill-extrusion" || sl === "boundary" || sl === "aeroway") { map.setLayoutProperty(id, "visibility", "none"); continue; }
+      if (l.type === "background") map.setPaintProperty(id, "background-color", C.land);
+      if (l.type === "fill") {
+        let c = C.landuse;
+        if (sl === "water") c = C.water;
+        else if (sl === "park" || /park|grass|meadow|garden|scrub|cemetery|pitch|golf/.test(id)) c = C.green;
+        else if (/wood|forest/.test(id) || sl === "landcover") c = C.wood;
+        else if (sl === "building") c = C.building;
+        map.setPaintProperty(id, "fill-color", c); map.setPaintProperty(id, "fill-outline-color", c);
+        if (sl === "building") map.setPaintProperty(id, "fill-opacity", .9);
+      }
+      if (l.type === "line") {
+        if (sl === "waterway") map.setPaintProperty(id, "line-color", C.water);
+        else if (sl === "transportation") { if (/casing|outline/.test(id)) map.setLayoutProperty(id, "visibility", "none"); else map.setPaintProperty(id, "line-color", /minor|service|path|track/.test(id) ? C.minor : C.road); }
+        else map.setLayoutProperty(id, "visibility", "none");
+      }
+    } catch (e) {}
+  }
+}
+const circleGeo = (c, r) => { const pts = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; pts.push([c.lng + r / (111320 * Math.cos(rad(c.lat))) * Math.cos(a), c.lat + r / 110540 * Math.sin(a)]); } return { type: "Feature", geometry: { type: "Polygon", coordinates: [pts] } }; };
+let mapReady = false;
+map.on("load", () => {
+  restyle(); setTimeout(() => refreshPins(true), 50);
+  map.addSource("reach", { type: "geojson", data: circleGeo(S.me, REACH) });
+  map.addLayer({ id: "reach-fill", type: "fill", source: "reach", paint: { "fill-color": C.reach, "fill-opacity": .05 } });
+  map.addLayer({ id: "reach-line", type: "line", source: "reach", paint: { "line-color": C.reach, "line-opacity": .45, "line-width": 1, "line-dasharray": [1, 3] } });
+  mapReady = true;
+});
+/* ---- light / dark ---- */
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+function themeIcon() { $("#themeBtn").innerHTML = theme === "dark" ? SUN : MOON; $("#themeBtn").setAttribute("aria-label", theme === "dark" ? "switch to light" : "switch to dark"); }
+function applyTheme(t) {
+  theme = t; C = PAL[t]; document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("bubble.theme", t); } catch (e) {}
+  const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.content = t === "dark" ? "#0A0A0B" : "#F1EEE7";
+  if (mapReady) { restyle(); try { map.setPaintProperty("reach-fill", "fill-color", C.reach); map.setPaintProperty("reach-line", "line-color", C.reach); } catch (e) {} }
+  themeIcon();
+}
+$("#themeBtn").onclick = e => {
+  const next = theme === "dark" ? "light" : "dark";
+  const b = $("#themeBtn"); b.classList.add("spin"); setTimeout(() => b.classList.remove("spin"), 600); vib(8);
+  const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const vt = document.startViewTransition(() => applyTheme(next));
+    vt.ready.then(() => { const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 650, easing: "cubic-bezier(.2,.8,.2,1)", pseudoElement: "::view-transition-new(root)" }); }).catch(() => {});
+  } else applyTheme(next);
+};
+themeIcon();
+const reach = { setLatLng: ll => { const s = map.getSource && map.getSource("reach"); if (s) s.setData(circleGeo(ll, REACH)); } };
+
+const avEl = document.createElement("div"); avEl.className = "me"; avEl.style.zIndex = "10";
+const meMarker = new maplibregl.Marker({ element: avEl, draggable: true, anchor: "center" }).setLngLat([S.me.lng, S.me.lat]).addTo(map);
+meMarker.on("drag", () => { const l = meMarker.getLngLat(); setMe({ lat: l.lat, lng: l.lng }, false); });
+meMarker.on("dragend", () => { const l = meMarker.getLngLat(); setMe({ lat: l.lat, lng: l.lng }, true); });
+
+let selPid = null;
+const markers = {};
+function pinHTML(p, near, sel) {
+  const ms = matsOf(p), m = ms.find(x => x.type === "photo") || ms[0];
+  const st = near && m ? stampHTML(m, { size: "xs" }) : blankStamp(pad(placeIndex(p)));
+  return `<div class="pin ${sel ? "sel" : ""}">${st}<span class="lab">${pad(placeIndex(p))} ${esc(p.name)}</span></div>`;
+}
+function refreshPins(pop) {
+  places().forEach((p, i) => {
+    const near = isNear(p), sel = p.id === selPid;
+    let m = markers[p.id];
+    if (!m) { const el = document.createElement("div"); el.className = "pin-host"; el.addEventListener("click", e => { e.stopPropagation(); onPinTap(p); });
+      m = markers[p.id] = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([p.lng, p.lat]).addTo(map); }
+    const key = near + "|" + sel + "|" + matsOf(p).length;
+    if (m._key !== key) { m.getElement().innerHTML = pinHTML(p, near, sel); m._key = key; m.getElement().style.zIndex = sel ? 5 : near ? 2 : 1;
+      if (pop) { const pe = m.getElement().firstChild; pe.classList.add("pop"); pe.style.animationDelay = (i * 40) + "ms"; } }
+  });
+}
+function nearestPlace() { return places().map(p => [p, dist(S.me, p)]).sort((a, b) => a[1] - b[1])[0][0]; }
+function onPinTap(p) {
+  if (selPid === p.id) { openPlace(p); return; }
+  select(p.id, true);
+}
+function select(pid, fly) {
+  const changed = selPid !== pid; selPid = pid; refreshPins(); updateDock(changed);
+  const p = placeById(pid);
+  if (fly) map.easeTo({ center: [p.lng, p.lat], duration: 600, offset: [0, -40] });
+  vib(8);
+}
+function updateDock(animate) {
+  if (!selPid || !placeById(selPid)) selPid = nearestPlace().id;
+  const p = placeById(selPid), ms = matsOf(p), near = isNear(p), d = dist(S.me, p);
+  const th = $("#dockThumb"); const img = firstImage(p);
+  th.style.backgroundImage = img ? `url('${img}')` : ""; th.classList.toggle("sealed", !near);
+  $("#dockTitle").textContent = p.name;
+  $("#dockSub").textContent = near ? `${ms.length} thing${ms.length === 1 ? "" : "s"} · open` : `${ms.length} sealed · ${fmtD(d)}`;
+  $("#dockAr").classList.toggle("live", near);
+  if (animate) { const t = $("#dockMain .pill-txt"); t.classList.remove("swap"); void t.offsetWidth; t.classList.add("swap"); }
+}
+function refresh() {
+  refreshPins(); updateDock(false);
+  const ps = places(); const near = ps.filter(isNear).length;
+  $("#pinCount").textContent = `${ps.length} pins · ${near} open`;
+  $("#coordLabel").textContent = `${S.me.lat.toFixed(4)}°n ${S.me.lng.toFixed(4)}°e`;
+  $("#modeLabel").textContent = S.mode === "gps" ? `gps ● ± ${Math.round(gpsAcc || 0)} m` : "hold map to teleport";
+  meMarker.setDraggable(S.mode === "test" && S.walk);
+}
+const onMove = () => refreshPins();
+map.on("moveend", onMove);
+
+/* dock */
+$("#dockMain").onclick = () => openPlace(placeById(selPid));
+$("#dockAr").onclick = () => openAR(placeById(selPid));
+$("#dockChev").onclick = e => { e.stopPropagation(); toggleList(); };
+function toggleList(force) {
+  const pill = $("#dockPill"), open = force ?? !pill.classList.contains("open");
+  if (open) {
+    const ps = places().map(p => [p, dist(S.me, p)]).sort((a, b) => a[1] - b[1]).slice(0, 7);
+    const L = $("#dockList"); L.innerHTML = `<span class="mono soft lh">nearest pins</span>`;
+    ps.forEach(([p, d], i) => {
+      const ms = matsOf(p), m = ms.find(x => x.type === "photo") || ms[0], near = d <= REACH;
+      const b = document.createElement("button"); if (p.id === selPid) b.className = "cur";
+      b.innerHTML = `${m ? stampHTML(m, { size: "xs", sealed: !near }) : blankStamp("+")}<span class="n">${esc(p.name)}</span><span class="mono soft">${near ? "open ●" : fmtD(d)}</span>`;
+      b.style.transitionDelay = (60 + i * 35) + "ms";
+      b.onclick = () => { toggleList(false); select(p.id, true); };
+      L.appendChild(b);
+    });
+  }
+  pill.classList.toggle("open", open);
+}
+
+function setMe(ll, persist = true, pan = false) {
+  S.me = { lat: ll.lat, lng: ll.lng };
+  meMarker.setLngLat([ll.lng, ll.lat]); reach.setLatLng(ll);
+  if (pan) map.panTo([ll.lng, ll.lat]);
+  refresh();
+  if (persist) save();
+  if (current() && current().id === "ar") arOnMove();
+}
+
+/* ---- teleport: long-press anywhere on the map (test mode) ---- */
+let lp = null; const pointers = new Set();
+mapEl.addEventListener("pointerdown", e => {
+  pointers.add(e.pointerId);
+  if (S.mode !== "test" || pointers.size > 1 || e.target.closest(".maplibregl-marker")) { cancelLP(); return; }
+  const ev = { clientX: e.clientX, clientY: e.clientY };
+  lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { const r = mapEl.getBoundingClientRect(); const ll = map.unproject([ev.clientX - r.left, ev.clientY - r.top]); teleportTo({ lat: ll.lat, lng: ll.lng }, ev.clientX, ev.clientY); lp = null; }, 550) };
+});
+mapEl.addEventListener("pointermove", e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) cancelLP(); });
+["pointerup", "pointercancel", "pointerleave"].forEach(t => mapEl.addEventListener(t, e => { pointers.delete(e.pointerId); cancelLP(); }));
+function cancelLP() { if (lp) { clearTimeout(lp.t); lp = null; } }
+mapEl.addEventListener("contextmenu", e => e.preventDefault());
+map.on("click", e => {
+  toggleList(false);
+  if (current() && current().id === "teleport" && S.mode === "test") teleportTo({ lat: e.lngLat.lat, lng: e.lngLat.lng }, e.originalEvent.clientX, e.originalEvent.clientY);
+});
+
+function teleportTo(ll, cx, cy) {
+  if (S.mode !== "test") return;
+  if (cx != null) { const r = appEl.getBoundingClientRect(); const rp = $("#ripple"); rp.style.left = (cx - r.left) + "px"; rp.style.top = (cy - r.top) + "px"; rp.classList.remove("go"); void rp.offsetWidth; rp.classList.add("go"); }
+  vib(12);
+  setMe(ll, true);
+  const n = places().filter(isNear);
+  if (n.length) { select(n[0].id, false); toast(`moved · ${n[0].name} is open ●`); } else toast("moved · test mode");
+  if (current() && current().id === "teleport") views.teleport();
+}
+
+let walking = null;
+function walkTo(p, done) {
+  if (walking) cancelAnimationFrame(walking);
+  const from = { ...S.me }, target = moveToward(p, from, 12);
+  const d = dist(from, target), dur = Math.min(4200, Math.max(1200, d * 6)); const t0 = performance.now();
+  avEl.classList.add("walking");
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    setMe({ lat: from.lat + (target.lat - from.lat) * e, lng: from.lng + (target.lng - from.lng) * e }, k === 1);
+    map.jumpTo({ center: [S.me.lng, S.me.lat] });
+    if (k < 1) walking = requestAnimationFrame(step); else { walking = null; avEl.classList.remove("walking"); done && done(); }
+  };
+  walking = requestAnimationFrame(step);
+}
+
+/* ---------------- gps ---------------- */
+let watchId = null, gpsAcc = 0;
+function startGPS() {
+  if (!navigator.geolocation) { toast("no gps on this device"); return; }
+  S.mode = "gps"; save(); refresh();
+  watchId = navigator.geolocation.watchPosition(pos => {
+    gpsAcc = pos.coords.accuracy; setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude }, true, true);
+  }, err => { toast(err.code === 1 ? "location permission denied" : "gps unavailable"); stopGPS(); },
+  { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+}
+function stopGPS() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; S.mode = "test"; save(); refresh(); }
+
+/* ---------------- router ---------------- */
+const SCREENS = ["teleport", "pick", "place", "viewer", "ar", "post1", "post2", "post3", "posted", "me"];
+const OVERLAYS = ["viewer", "teleport", "pick"];
+let stack = [], shownBase = null;
+const current = () => stack[stack.length - 1];
+const views = {};
+function go(id, params = {}, replace = false) { if (replace) stack.pop(); stack.push({ id, params }); render(1); }
+function back() { stack.pop(); render(-1); }
+function home() { stack = []; render(-1); }
+function render(dir = 0) {
+  const top = current();
+  const base = [...stack].reverse().find(s => !OVERLAYS.includes(s.id));
+  for (const s of SCREENS) $("#" + s).hidden = !((top && top.id === s) || (base && base.id === s));
+  if (!top || top.id !== "ar") stopAR();
+  if (top && top.id !== "viewer") stopPlaying();
+  // base screen: only re-render when it changed (so overlays don't replay its entrance)
+  if (base && (shownBase !== base || base.id === "me" && dir < 0)) {
+    const changed = shownBase !== base; shownBase = base;
+    views[base.id](base.params);
+    const el = $("#" + base.id);
+    if (changed) { el.scrollTo && el.scrollTo(0, 0); el.classList.remove("enter", "enter-back"); void el.offsetWidth; el.classList.add(dir < 0 ? "enter-back" : "enter"); }
+  }
+  if (!base) { shownBase = null; refresh(); }
+  $("#mapUI").hidden = !!(top && top.id === "pick");
+  if (top && top.id === "pick" && dir < 0) updatePick();
+  if (top && OVERLAYS.includes(top.id) && dir > 0) views[top.id](top.params);
+}
+for (const s of SCREENS) $("#" + s).addEventListener("animationend", e => { if (e.target.id === s) e.target.classList.remove("enter", "enter-back"); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-back],[data-close],[data-go]"); if (!b) return;
+  if (b.hasAttribute("data-back") || b.hasAttribute("data-close")) back();
+  else { const g = b.dataset.go; if (g === "post") startPost(null); else go(g, {}); }
+});
+
+function openPlace(p) { toggleList(false); go("place", { pid: p.id }); }
+
+/* ---------------- views ---------------- */
+views.teleport = () => {
+  const ul = $("#placeList"); ul.innerHTML = "";
+  const ps = places().map(p => [p, dist(S.me, p)]).sort((a, b) => a[1] - b[1]).slice(0, 5);
+  for (const [p, d] of ps) {
+    const li = document.createElement("li"); if (d <= REACH) li.className = "sel";
+    li.innerHTML = `<button>${blankStamp(pad(placeIndex(p)))}<span class="n" style="flex:1">${esc(p.name)}</span><span class="mono soft">${d <= REACH ? "you are here ●" : fmtD(d)}</span></button>`;
+    li.firstChild.onclick = () => { const ll = moveToward(p, S.me, 10); map.flyTo({ center: [p.lng, p.lat], zoom: 17, duration: 800, offset: [0, -Math.round(mapEl.clientHeight * .25)] }); teleportTo(ll); };
+    ul.appendChild(li);
+  }
+  $("#walkToggle").classList.toggle("on", !!S.walk);
+  $("#gpsToggle").classList.toggle("on", S.mode === "gps");
+  $("#tpMode").textContent = S.mode === "gps" ? "real gps ● following your phone" : "test mode ● location simulated";
+};
+$("#walkToggle").onclick = () => { S.walk = !S.walk; save(); refresh(); views.teleport(); };
+$("#gpsToggle").onclick = () => { if (S.mode === "gps") stopGPS(); else startGPS(); views.teleport(); };
+
+/* cascade of stamps (hero) */
+function buildCascade(el, list, sealed) {
+  el.innerHTML = "";
+  const items = list.slice(0, 7), n = items.length; if (!n) return;
+  const W = el.clientWidth || appEl.clientWidth;
+  // bubbles rise along a loose diagonal from bottom-left to top-right; sizes vary, bigger ones nearer the front
+  const SZ = [120, 78, 104, 64, 92, 56, 84];
+  items.forEach((m, k) => {
+    const w = SZ[k % SZ.length] * (n <= 3 ? 1.15 : 1), t = n > 1 ? k / (n - 1) : .5;
+    const jit = ((hashNum(m.id) % 7) - 3) * 6;
+    const x = 10 + t * (W - w - 30) + jit, y = 170 - t * 150 - w * .35 + ((k % 2) ? 18 : -6);
+    const d = 120 + k * 85, bob = 3.6 + (k % 3) * .9;
+    el.insertAdjacentHTML("beforeend", stampHTML(m, { size: "md", sealed, style:
+      `width:${w}px;left:${x}px;top:${Math.max(4, y)}px;z-index:${10 - k};animation:drop .9s var(--spring) ${d}ms both, sway ${bob}s ease-in-out ${d + 900}ms infinite alternate` }));
+  });
+}
+function popRing(el) {
+  if (!el) return; const A = appEl.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const ring = document.createElement("div"); ring.className = "pop-ring";
+  Object.assign(ring.style, { left: (r.left - A.left) + "px", top: (r.top - A.top) + "px", width: r.width + "px", height: r.height + "px" });
+  appEl.appendChild(ring); setTimeout(() => ring.remove(), 650);
+}
+
+views.place = ({ pid }) => {
+  const p = placeById(pid), ms = matsOf(p), near = isNear(p), d = dist(S.me, p);
+  $("#plTag").textContent = near ? `pin ${pad(placeIndex(p))} · open ●` : `pin ${pad(placeIndex(p))} · sealed ○`;
+  $("#plNo").textContent = `pin ${pad(placeIndex(p))} — daejeon`;
+  $("#plName").textContent = p.name;
+  const people = new Set(ms.map(m => m.author)).size;
+  $("#plMeta").textContent = near ? `${ms.length} thing${ms.length === 1 ? "" : "s"} · ${people} ${people === 1 ? "person" : "people"}` : `${ms.length} thing${ms.length === 1 ? "" : "s"} wait${ms.length === 1 ? "s" : ""} inside`;
+  $("#plDist").textContent = near ? "you're here ●" : `${fmtD(d)} away`;
+  $("#plMood").textContent = p.mood || "";
+  requestAnimationFrame(() => buildCascade($("#plCascade"), ms, !near));
+  $("#plCascade").onclick = () => { if (near && ms.length) openViewer(ms.map(m => m.id), 0, $("#plCells .stamp")); else shakeLocked(); };
+  // grid
+  const G = $("#plCells"); G.innerHTML = "";
+  const total = Math.max(6, Math.ceil((ms.length + (near ? 1 : 0)) / 3) * 3);
+  for (let i = 0; i < total; i++) {
+    const c = document.createElement("div"); const m = ms[i];
+    if (m) {
+      c.className = "cell"; c.innerHTML = `<span class="ci">${pad(i + 1)}</span>` + stampHTML(m, { size: "sm", sealed: !near, style: `animation-delay:${280 + i * 55}ms` });
+      c.onclick = () => near ? openViewer(ms.map(x => x.id), i, c.querySelector(".stamp")) : shakeLocked(c);
+    } else if (i === ms.length && near) {
+      c.className = "cell"; c.innerHTML = `<span class="mono soft" style="font-size:22px">+</span>`; c.onclick = () => startPost(p.id);
+    } else c.className = "cell empty";
+    G.appendChild(c);
+  }
+  // dock
+  const a = $("#plAction");
+  a.classList.remove("swap"); void a.offsetWidth;
+  if (near) { $("#plActT").textContent = "leave something here"; $("#plActS").textContent = "photo · voice · text"; $("#plActI").textContent = "+"; a.onclick = () => startPost(p.id); }
+  else {
+    $("#plActT").textContent = S.mode === "gps" ? "directions" : "walk there";
+    $("#plActS").textContent = `${fmtD(d)} · ${Math.max(1, Math.round(d / 75))} min on foot`; $("#plActI").textContent = "→";
+    a.onclick = () => {
+      if (S.mode === "gps") { window.open(`https://maps.apple.com/?daddr=${p.lat},${p.lng}&dirflg=w`, "_blank"); return; }
+      selPid = p.id; home(); map.flyTo({ center: [S.me.lng, S.me.lat], zoom: 16.5, duration: 500 });
+      setTimeout(() => walkTo(p, () => { toast(`${p.name} opened ●`); vib([20, 40, 20]); go("place", { pid: p.id }); }), 550);
+    };
+  }
+  $("#plAr").onclick = $("#plAr2").onclick = () => openAR(p);
+  $("#plAr2").classList.toggle("live", near);
+};
+function shakeLocked(cell) {
+  const p = placeById(current().params.pid);
+  toast(`sealed · walk ${fmtD(Math.max(0, dist(S.me, p) - REACH))} closer`); vib(30);
+  const els = cell ? [cell] : $$("#plCells .cell");
+  els.forEach(c => { c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); });
+}
+
+/* ---------------- viewer: fly-in card stack with swipe ---------------- */
+let VW = null;
+function openViewer(ids, i, srcEl) {
+  go("viewer", { ids, i, src: srcEl });
+}
+views.viewer = ({ ids, i, src }) => {
+  VW = { ids, i };
+  $("#viewer").classList.remove("closing"); $("#vwDrawer").hidden = true;
+  drawCard(0);
+  const card = $("#vwStage .card");
+  if (src && src.isConnected) {
+    const off = new DOMMatrix(getComputedStyle($("#vwSheet")).transform).m42 || 0; // sheet is still sliding up
+    flyStamp(src, card.querySelector(".stamp"), matById(ids[i]), 560, null, false, -off);
+  }
+  showCount(0);
+};
+function cardW(m) {
+  const st = $("#vwStage"), W = st.clientWidth || 400, H = st.clientHeight || 500;
+  return Math.max(120, Math.min(W * .74, 330, (H - 40) / ratioOf(m)));
+}
+function drawCard(dir) {
+  const st = $("#vwStage"), m = matById(VW.ids[VW.i]);
+  st.innerHTML = "";
+  for (let g = 2; g >= 1; g--) { const nm = matById(VW.ids[VW.i + g]); if (nm) st.insertAdjacentHTML("beforeend", `<div class="ghost g${g}" style="--cw:${cardW(nm)}px">${stampHTML(nm, { size: "lg" })}</div>`); }
+  const c = document.createElement("div"); c.className = "card"; c.style.setProperty("--cw", cardW(m) + "px");
+  c.innerHTML = stampHTML(m, { size: "lg" });
+  if (m.type === "voice") { const b = document.createElement("button"); b.className = "vw-play"; b.textContent = "▷"; b.onclick = e => { e.stopPropagation(); if (playing) { stopPlaying(); b.textContent = "▷"; } else playVoice(m, b); }; c.appendChild(b); }
+  st.appendChild(c);
+  if (dir) c.animate([{ transform: `translateY(-16px) scale(.92)`, opacity: .3 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.9,.25,1.1)" });
+  fillInfo(m, !!dir);
+}
+function fillInfo(m, anim) {
+  const p = placeById(m.place), ms = VW.ids;
+  $("#vwTag").textContent = p ? p.name : "";
+  $("#vwAuthor").textContent = `${m.author} · ${m.time}`;
+  $("#vwIdx").textContent = `${pad(VW.i + 1)} / ${pad(ms.length)} · ${m.type}`;
+  const note = m.type === "text" ? "" : m.note;
+  $("#vwNote").textContent = note ? `“${note}”` : ""; $("#vwNote").hidden = !note;
+  const n = commentsOf(m.id).length;
+  $("#vwComBtn").textContent = m.comments === false ? "comments off" : n ? `${n} comment${n > 1 ? "s" : ""} →` : "no comments yet";
+  $("#vwForm").hidden = m.comments === false;
+  setSaveBtn(m.id);
+  if (anim) { const inf = $(".vw-info"); inf.classList.remove("swap"); void inf.offsetWidth; inf.classList.add("swap"); }
+  if (!$("#vwDrawer").hidden) fillComments(m.id);
+}
+function setSaveBtn(mid) { const b = $("#vwSave"), on = S.saved.includes(mid); b.classList.toggle("saved", on); b.textContent = on ? "♥" : "♡"; }
+$("#vwSave").onclick = () => { const mid = VW.ids[VW.i]; if (toggleSave(mid)) popRing($("#vwStage .card .stamp")); setSaveBtn(mid); const b = $("#vwSave"); b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); vib(10); };
+let countT;
+function showCount(dir) {
+  const c = $("#vwCount"), sp = $("#vwNum");
+  sp.textContent = pad(VW.i + 1); sp.className = dir > 0 ? "roll-up" : dir < 0 ? "roll-down" : "";
+  void sp.offsetWidth; c.classList.add("show"); clearTimeout(countT); countT = setTimeout(() => c.classList.remove("show"), 750);
+}
+function step(dir, fromDx = 0) {
+  const ni = VW.i + dir;
+  const card = $("#vwStage .card");
+  if (ni < 0 || ni >= VW.ids.length) { card && card.animate([{ transform: `translateX(${fromDx}px) rotate(${fromDx / 18}deg)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.9,.25,1.2)" }); if (card) card.style.transform = ""; return; }
+  stopPlaying();
+  const W = $("#vwStage").clientWidth, out = dir > 0 ? -1 : 1;
+  const a = card.animate([{ transform: `translateX(${fromDx}px) rotate(${fromDx / 18}deg)` }, { transform: `translateX(${out * W * .9}px) translateY(-60px) scale(.7)`, opacity: 0 }], { duration: 340, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" });
+  vib(6);
+  a.onfinish = () => { VW.i = ni; drawCard(dir); showCount(dir); };
+}
+(() => { // swipe
+  const st = $("#vwStage"); let s = null;
+  st.addEventListener("pointerdown", e => { const c = e.target.closest(".card"); if (!c || e.target.closest(".vw-play")) return; s = { x: e.clientX, y: e.clientY, c, dx: 0 }; c.setPointerCapture(e.pointerId); });
+  st.addEventListener("pointermove", e => { if (!s) return; s.dx = e.clientX - s.x; s.c.style.transform = `translateX(${s.dx}px) rotate(${s.dx / 18}deg)`; if (Math.abs(s.dx) > 8) $("#vwCount").classList.add("show"); });
+  const end = () => { if (!s) return; const { dx, c } = s; s = null;
+    if (Math.abs(dx) > 70) step(dx < 0 ? 1 : -1, dx);
+    else { c.animate([{ transform: `translateX(${dx}px) rotate(${dx / 18}deg)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.9,.25,1.2)" }); c.style.transform = ""; clearTimeout(countT); countT = setTimeout(() => $("#vwCount").classList.remove("show"), 400); } };
+  st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
+})();
+document.addEventListener("keydown", e => {
+  if (!current() || current().id !== "viewer" || e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); if (e.key === "Escape") closeViewer();
+});
+function closeViewer() {
+  if (!VW) return back();
+  const m = matById(VW.ids[VW.i]); stopPlaying();
+  const base = $("#" + (shownBase ? shownBase.id : "place"));
+  const target = base && [...base.querySelectorAll(`.cells .stamp[data-mid="${CSS.escape(m.id)}"], .cal .stamp[data-mid="${CSS.escape(m.id)}"]`)].find(el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
+  const card = $("#vwStage .card .stamp");
+  if (target && card) flyStamp(card, target, m, 460, null, true);
+  $("#viewer").classList.add("closing");
+  setTimeout(() => { VW = null; back(); }, 360);
+}
+$("#vwClose").onclick = closeViewer;
+$("#viewer").addEventListener("click", e => { if (e.target.id === "viewer") closeViewer(); });
+/* flying stamp between two rects (FLIP) */
+function flyStamp(fromEl, toEl, m, dur, done, toSmall, dy = 0) {
+  const A = appEl.getBoundingClientRect(), f = fromEl.getBoundingClientRect(), t0 = toEl.getBoundingClientRect();
+  const t = { left: t0.left, top: t0.top + dy, width: t0.width, height: t0.height };
+  if (!f.width || !t.width) { done && done(); return; }
+  const big = toSmall ? f : t;           // render clone at the big size so perforations stay crisp
+  const fly = $("#fly");
+  fly.insertAdjacentHTML("beforeend", stampHTML(m, { size: "lg", style: `width:${big.width}px` }));
+  const clone = fly.lastElementChild;
+  const tf = r => `translate(${r.left - A.left}px, ${r.top - A.top}px) scale(${r.width / big.width})`;
+  const hideA = toSmall ? fromEl : toEl, hideB = toSmall ? toEl : fromEl;
+  hideA.style.visibility = "hidden"; hideB.style.visibility = "hidden";
+  const anim = clone.animate([{ transform: tf(f), rotate: toSmall ? "0deg" : "-4deg" }, { transform: tf(t), rotate: "0deg" }], { duration: dur, easing: "cubic-bezier(.2,.85,.25,1.04)", fill: "forwards" });
+  anim.onfinish = () => { hideA.style.visibility = ""; hideB.style.visibility = ""; if (toSmall) hideA.style.visibility = "hidden"; clone.remove(); done && done(); };
+}
+
+/* comments */
+$("#vwComBtn").onclick = () => { const m = matById(VW.ids[VW.i]); if (m.comments === false) return; fillComments(m.id); $("#vwDrawer").hidden = false; };
+$("#vwDrawerClose").onclick = () => $("#vwDrawer").hidden = true;
+function fillComments(mid, fresh) {
+  const ul = $("#vwComments"); ul.innerHTML = "";
+  const cs = commentsOf(mid);
+  if (!cs.length) ul.innerHTML = `<li><span class="mono soft">be the first to leave a line.</span></li>`;
+  cs.forEach((c, k) => { const li = document.createElement("li"); if (fresh && k === cs.length - 1) li.className = "new"; li.innerHTML = `<span class="mono soft"></span><span class="txt"></span>`; li.children[0].textContent = c.who; li.children[1].textContent = c.text; ul.appendChild(li); });
+}
+$("#vwForm").onsubmit = e => {
+  e.preventDefault(); const v = $("#vwInput").value.trim(); if (!v || !VW) return;
+  const mid = VW.ids[VW.i];
+  (S.comments[mid] = S.comments[mid] || []).push({ who: S.name, text: v }); save(); $("#vwInput").value = "";
+  fillComments(mid, true); $("#vwDrawer").hidden = false; fillInfo(matById(mid), false);
+  const d = $("#vwDrawer"); d.scrollTo(0, d.scrollHeight); vib(8);
+};
+
+/* ---------------- audio ---------------- */
+let playing = null, actx = null;
+function stopPlaying() { try { playing && playing.stop && playing.stop(); playing && playing.pause && playing.pause(); } catch (e) {} if (playing && playing._btn) playing._btn.textContent = "▷"; playing = null; }
+function playVoice(m, btn) {
+  stopPlaying();
+  if (m.audio) { const a = new Audio(m.audio); a.play().catch(() => toast("can't play audio")); playing = a; a.onended = () => { btn && (btn.textContent = "▷"); playing = null; }; }
+  else {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const sec = Math.min(m.dur || 10, 12), len = Math.floor(actx.sampleRate * sec), buf = actx.createBuffer(1, len, actx.sampleRate), ch = buf.getChannelData(0);
+    let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; ch[i] = last * 3.5 * (0.6 + 0.4 * Math.sin(i / actx.sampleRate * 1.3)); }
+    const src = actx.createBufferSource(); src.buffer = buf; const f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700;
+    const g = actx.createGain(); g.gain.setValueAtTime(0, actx.currentTime); g.gain.linearRampToValueAtTime(.7, actx.currentTime + 1.2); g.gain.linearRampToValueAtTime(0, actx.currentTime + sec);
+    src.connect(f).connect(g).connect(actx.destination); src.start(); playing = src; src.onended = () => { btn && (btn.textContent = "▷"); if (playing === src) playing = null; };
+  }
+  if (btn) { btn.textContent = "■"; playing._btn = btn; }
+}
+
+function toggleSave(mid) {
+  const i = S.saved.indexOf(mid);
+  if (i >= 0) { S.saved.splice(i, 1); delete S.savedAt[mid]; } else { S.saved.unshift(mid); S.savedAt[mid] = Date.now(); }
+  save(); toast(i >= 0 ? "removed from my page" : "saved to my page ●");
+  return i < 0;
+}
+
+/* ---------------- AR ---------------- */
+let arStream = null, arRaf = null, heading = null, pitch = 90, gotOrient = false, arState = null, virtualHeading = 0;
+function onOrient(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;
+  else if (e.alpha != null) h = (360 - e.alpha) % 360;
+  if (h == null) return;
+  gotOrient = true;
+  heading = heading == null ? h : (heading + angDiff(h, heading) * 0.25 + 360) % 360;
+  if (e.beta != null) pitch = pitch + (e.beta - pitch) * 0.25;
+}
+function openAR(p, focus) {
+  let perm = Promise.resolve("granted");
+  if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") perm = DeviceOrientationEvent.requestPermission().catch(() => "denied");
+  go("ar", { pid: p.id, focus });
+  perm.then(st => { if (st === "granted") { window.addEventListener("deviceorientationabsolute", onOrient); window.addEventListener("deviceorientation", onOrient); } });
+  startCamera(p);
+}
+function startCamera(p) {
+  const v = $("#arVideo"), fb = $("#arFallback");
+  fb.style.backgroundImage = isNear(p) && firstImage(p) ? `url('${firstImage(p)}')` : "linear-gradient(#1a1d22,#0d0e10)"; fb.hidden = false;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $("#arHint").textContent = "camera needs https — showing a memory instead"; return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
+    .then(st => { if (!current() || current().id !== "ar") { st.getTracks().forEach(t => t.stop()); return; } arStream = st; v.srcObject = st; v.play().catch(() => {}); fb.hidden = true; })
+    .catch(() => { $("#arHint").textContent = "no camera — showing a memory instead"; setTimeout(() => $("#arHint").textContent = "", 2500); });
+}
+function stopAR() {
+  if (arStream) { arStream.getTracks().forEach(t => t.stop()); arStream = null; $("#arVideo").srcObject = null; }
+  if (arRaf) cancelAnimationFrame(arRaf); arRaf = null;
+  window.removeEventListener("deviceorientationabsolute", onOrient); window.removeEventListener("deviceorientation", onOrient);
+  heading = null; gotOrient = false; arState = null;
+}
+views.ar = ({ pid, focus }) => {
+  const p = placeById(pid);
+  arState = { p, focus, startD: Math.max(dist(S.me, p), REACH + 1), bubbles: [], open: null };
+  $("#arHint").textContent = ""; $("#arCard").hidden = true;
+  buildBubbles();
+  if (!arRaf) arLoop();
+  setTimeout(() => { if (arState && !gotOrient) { $("#arHint").textContent = "drag to look around"; setTimeout(() => $("#arHint").textContent = "", 2500); } }, 1500);
+};
+function buildBubbles() {
+  const { p } = arState, ms = matsOf(p), open = isNear(p), field = $("#arField");
+  arState.open = open; field.innerHTML = ""; arState.bubbles = [];
+  const d = dist(S.me, p), toPin = bearing(S.me, p), h0 = heading ?? virtualHeading;
+  const fIdx = ms.findIndex(m => m.id === arState.focus);
+  ms.forEach((m, i) => {
+    const el = document.createElement("div");
+    const n = ms.length, off = open && fIdx >= 0 ? i - fIdx : i - (n - 1) / 2;
+    let size, b, yk = .3 + ((i * 37) % 5) * .07;
+    if (open) { b = h0 + off * 24; size = 84 + ((i * 53) % 4) * 22; if (m.id === arState.focus) size = 170; }
+    else { b = toPin + off * 5; size = Math.max(22, Math.min(80, 90 - d / 8)) * (.7 + ((i * 29) % 5) * .12); }
+    el.className = "arb " + (open ? m.type : "sealed") + (m.id === arState.focus && open ? " focus" : "");
+    el.style.width = el.style.height = size + "px";
+    if (open && m.type === "photo") el.style.backgroundImage = `url('${m.src}')`;
+    if (open && m.type === "text") el.textContent = m.text.length > 60 ? m.text.slice(0, 58) + "…" : m.text;
+    if (open && m.type === "voice") el.textContent = "▷ voice";
+    if (open) el.onclick = () => focusBubble(m, el);
+    el.animate([{ transform: "translate(-50%,-50%) scale(.3)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 1 }], { duration: 600, delay: i * 70, easing: "cubic-bezier(.2,.9,.25,1.2)", fill: "backwards" });
+    field.appendChild(el);
+    arState.bubbles.push({ el, b, yk, ph: i * 1.7, m });
+  });
+  $("#arStatus").textContent = open ? `ar · ${ms.length} open ●` : "ar · sealed ○";
+  $("#arSealed").hidden = open;
+  $("#arStep").hidden = S.mode !== "test";
+  if (!open) updateSealed();
+  if (open && arState.focus) { const bb = arState.bubbles.find(x => x.m.id === arState.focus); if (bb) focusBubble(bb.m, bb.el); }
+}
+function updateSealed() {
+  const { p, startD } = arState, d = dist(S.me, p);
+  $("#arDist").textContent = fmtD(d);
+  $("#arFrom").textContent = fmtD(startD);
+  $("#arProg").style.width = Math.max(0, Math.min(1, (startD - d) / (startD - REACH))) * 100 + "%";
+}
+function arOnMove() {
+  if (!arState) return;
+  const nowOpen = isNear(arState.p);
+  if (nowOpen !== arState.open) { buildBubbles(); if (nowOpen) { toast("they opened ●"); vib([20, 40, 20]); } }
+  else if (!nowOpen) { updateSealed(); const toPin = bearing(S.me, arState.p); arState.bubbles.forEach((bb, i) => bb.b = toPin + (i - (arState.bubbles.length - 1) / 2) * 5); }
+}
+$("#arStep").onclick = () => { if (arState) setMe(moveToward(S.me, arState.p, 20), true); };
+function focusBubble(m, el) {
+  arState.bubbles.forEach(b => b.el.classList.toggle("focus", b.el === el));
+  $("#acMeta").textContent = `${pad(matsOf(arState.p).indexOf(m) + 1)} — ${m.type} · ${m.author} · ${m.time}`;
+  $("#acNote").textContent = m.type === "text" ? `“${m.text}”` : (m.note ? `“${m.note}”` : "");
+  const setS = () => { const on = S.saved.includes(m.id); $("#acSave").textContent = on ? "saved ♥" : "save ♡"; $("#acSave").classList.toggle("on", !on); };
+  setS(); $("#acSave").onclick = () => { toggleSave(m.id); setS(); };
+  const n = commentsOf(m.id).length; $("#acComment").textContent = `comments · ${n}`;
+  $("#acComment").onclick = () => { const ms = matsOf(arState.p); openViewer(ms.map(x => x.id), ms.indexOf(m), null); };
+  const c = $("#arCard"); c.hidden = true; void c.offsetWidth; c.hidden = false;
+  if (m.type === "voice") playVoice(m);
+}
+(() => { let sx = null; const f = $("#arField");
+  f.addEventListener("pointerdown", e => { if (!gotOrient) sx = e.clientX; });
+  f.addEventListener("pointermove", e => { if (sx != null) { virtualHeading = (virtualHeading - (e.clientX - sx) * .15 + 360) % 360; sx = e.clientX; } });
+  ["pointerup", "pointercancel"].forEach(t => f.addEventListener(t, () => sx = null)); })();
+function arLoop() {
+  const f = $("#arField"), W = f.clientWidth, H = f.clientHeight, FOV = 62, t = performance.now() / 1000;
+  if (arState) {
+    const h = gotOrient ? heading : virtualHeading;
+    const tilt = gotOrient ? Math.max(-40, Math.min(40, pitch - 90)) : 0;
+    let anyVisible = false;
+    for (const bb of arState.bubbles) {
+      const dx = angDiff(bb.b, h);
+      const x = W / 2 + dx / FOV * W, y = H * bb.yk + tilt * (H / 70) + Math.sin(t * .9 + bb.ph) * 7;
+      const vis = Math.abs(dx) < FOV * .75;
+      bb.el.style.left = x + "px"; bb.el.style.top = y + "px"; bb.el.style.opacity = vis ? 1 : 0;
+      anyVisible = anyVisible || Math.abs(dx) < FOV / 2;
+    }
+    if (!arState.open) {
+      const dx = angDiff(bearing(S.me, arState.p), h);
+      $("#arDir").textContent = Math.abs(dx) < FOV / 2 ? `${arState.p.name} — ahead` : (dx < 0 ? `← turn left · ${arState.p.name}` : `${arState.p.name} · turn right →`);
+    } else $("#arDir").textContent = anyVisible ? "" : "look around ○";
+  }
+  arRaf = requestAnimationFrame(arLoop);
+}
+
+/* ---------------- post flow: 01 pick a spot → 02 name (new only) → 03 material → 04 note ---------------- */
+let P = null;
+function freshP(pid) { return { pid: pid || null, newPin: false, type: "photo", anon: false, comments: true }; }
+function startPost(pid) {
+  toggleList(false);
+  P = freshP(pid);
+  if (pid && placeById(pid) && isNear(placeById(pid))) go("post2", {});
+  else go("pick", {});
+}
+let pk = { snap: null, ok: false, moving: false };
+views.pick = () => {
+  const z = Math.max(map.getZoom(), 17.6);
+  map.easeTo({ center: [S.me.lng, S.me.lat + 22 / 110540], zoom: z, duration: 700 });
+  const cs = $("#pkCross .cs"); cs.style.animation = "none"; void cs.offsetWidth; cs.style.animation = "";
+  setTimeout(updatePick, 720);
+};
+function updatePick() {
+  if (!current() || current().id !== "pick" || !P) return;
+  const c = map.getCenter(), cpx = map.project(c);
+  const inReach = places().filter(isNear).map(p => [p, map.project([p.lng, p.lat])]).map(([p, q]) => [p, Math.hypot(q.x - cpx.x, q.y - cpx.y)]).filter(x => x[1] < 26).sort((a, b) => a[1] - b[1]);
+  const snap = inReach.length ? inReach[0][0] : null;
+  const d = dist(S.me, { lat: c.lat, lng: c.lng });
+  pk.snap = snap; pk.ok = !!snap || d <= REACH;
+  const X = $("#pkCross"); X.classList.toggle("snap", !!snap); X.classList.toggle("far", !pk.ok);
+  const th = $("#pkThumb"), go_ = $("#pkGo"); go_.classList.toggle("disabled", !pk.ok);
+  if (snap) { const img = firstImage(snap); th.hidden = !img; if (img) th.style.backgroundImage = `url('${img}')`;
+    $("#pkT").textContent = `add to ${snap.name}`; $("#pkS").textContent = `existing pin · ${matsOf(snap).length} thing${matsOf(snap).length === 1 ? "" : "s"}`; }
+  else { th.hidden = true; $("#pkT").textContent = pk.ok ? "pin a new spot here" : "too far from you";
+    $("#pkS").textContent = pk.ok ? `${Math.round(d)} m from you · ${c.lat.toFixed(4)}°n` : `pins must be within ${REACH} m · you're ${fmtD(d)} away`; }
+  if (selPid !== (snap && snap.id)) { selPid = snap ? snap.id : selPid; refreshPins(); }
+}
+map.on("movestart", () => { if (current() && current().id === "pick") $("#pkCross").classList.add("lift"); });
+map.on("move", () => { if (current() && current().id === "pick") updatePick(); });
+map.on("moveend", () => { if (current() && current().id === "pick") { $("#pkCross").classList.remove("lift"); updatePick(); vib(6); } });
+$("#pkMe").onclick = () => map.easeTo({ center: [S.me.lng, S.me.lat], duration: 500 });
+$("#pkGo").onclick = () => {
+  if (!pk.ok) { const g = $("#pkGo"); g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake"); toast(`move closer — pins live within ${REACH} m of you`); vib(30); return; }
+  if (pk.snap) { P.pid = pk.snap.id; P.newPin = false; go("post2", {}); }
+  else { const c = map.getCenter(); P.pid = null; P.newPin = true; P.lat = c.lat; P.lng = c.lng; go("post1", {}); }
+};
+views.post1 = () => {
+  $("#p1Meta").innerHTML = `${P.lat.toFixed(5)}°n ${P.lng.toFixed(5)}°e<br>${Math.round(dist(S.me, P))} m from you · new pin ${pad(places().length + 1)}`;
+  setTimeout(() => $("#p1Name").focus(), 350);
+};
+$("#p1Name").addEventListener("keydown", e => { if (e.key === "Enter") $("#p1Next").click(); });
+$("#p1Next").onclick = () => {
+  const n = $("#p1Name").value.trim().toLowerCase(); if (!n) { toast("name this spot first"); return; }
+  P.newName = n; go("post2", {});
+};
+views.post2 = () => { if (!P) P = freshP(selPid); setTab(P.type); };
+function setTab(t) {
+  P.type = t;
+  $$("#p2Tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  $("#p2Photo").hidden = t !== "photo"; $("#p2Voice").hidden = t !== "voice"; $("#p2Text").hidden = t !== "text";
+  $("#p2Hint").textContent = t === "photo" ? "one photo" : t === "voice" ? "up to 30 s" : "up to 280 characters";
+}
+$$("#p2Tabs button").forEach(b => b.onclick = () => setTab(b.dataset.t));
+$("#p2File").onchange = async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try { P.photo = await resizeImage(f, 1000); const g = $("#p2Guide"); g.style.backgroundImage = `url('${P.photo}')`; g.classList.add("has"); g.animate([{ transform: "scale(.94)" }, { transform: "none" }], { duration: 400, easing: "cubic-bezier(.2,.9,.25,1.2)" }); }
+  catch (err) { toast("couldn't read that photo"); }
+};
+function resizeImage(file, max) {
+  return new Promise((res, rej) => { const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .8)); };
+    img.onerror = rej; img.src = url; });
+}
+let rec = null, recT = null, recStart = 0;
+$("#p2Wave").innerHTML = waveHTML(7, 40);
+$("#p2Rec").onclick = async () => {
+  if (rec && rec.state === "recording") { rec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast("recording needs https"); return; }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = []; rec = new MediaRecorder(st); rec.ondataavailable = e => chunks.push(e.data);
+    rec.onstop = () => { st.getTracks().forEach(t => t.stop()); clearInterval(recT); $("#p2Rec").classList.remove("on"); $("#p2Wave").classList.remove("rec");
+      const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" }); P.dur = (Date.now() - recStart) / 1000;
+      const fr = new FileReader(); fr.onload = () => { P.audio = fr.result; const a = $("#p2Audio"); a.src = P.audio; a.hidden = false; }; fr.readAsDataURL(blob); };
+    rec.start(); recStart = Date.now(); $("#p2Rec").classList.add("on"); $("#p2Wave").classList.add("rec");
+    recT = setInterval(() => { const s = Math.floor((Date.now() - recStart) / 1000); $("#p2Timer").textContent = `0:${pad(s)}`; if (s >= 30) rec.stop(); }, 250);
+  } catch (e) { toast("microphone not allowed"); }
+};
+$("#p2Next").onclick = () => {
+  if (P.type === "photo" && !P.photo) { toast("take a photo first"); return; }
+  if (P.type === "voice" && !P.audio) { toast("record something first"); return; }
+  if (P.type === "text") { P.text = $("#p2TextArea").value.trim(); if (!P.text) { toast("write something first"); return; } }
+  go("post3", {});
+};
+const targetPlaceName = () => P.newPin ? P.newName : placeById(P.pid).name;
+const draftMat = () => ({ id: "draft", type: P.type, src: P.photo, text: P.text, dur: Math.round(P.dur || 0), mine: true });
+views.post3 = () => {
+  $("#p3Stamp").innerHTML = stampHTML(draftMat(), { size: "md" });
+  $("#p3Title").textContent = P.type === "text" ? "a few words" : P.type === "voice" ? "a sound" : "a small thing";
+  $("#p3Meta").textContent = `${P.type} · ${targetPlaceName()}`;
+  $("#p3Where").textContent = `to ${targetPlaceName()}`;
+  const setWho = () => { $("#p3Name").textContent = S.name; $$("#p3Who button").forEach(b => b.classList.toggle("on", (b.dataset.who === "anon") === P.anon)); };
+  setWho();
+  $$("#p3Who button").forEach(b => b.onclick = () => { P.anon = b.dataset.who === "anon"; setWho(); });
+  $("#p3Comments").classList.toggle("on", P.comments);
+  $("#p3Comments").onclick = () => { P.comments = !P.comments; $("#p3Comments").classList.toggle("on", P.comments); };
+};
+$("#p3Post").onclick = () => {
+  let pid = P.pid;
+  if (P.newPin) { pid = "u" + Date.now(); S.pins.push({ id: pid, name: P.newName, lat: P.lat ?? S.me.lat, lng: P.lng ?? S.me.lng, mood: "a new pin, found on foot", mine: true }); }
+  const m = { id: "x" + Date.now(), place: pid, type: P.type, author: P.anon ? "anonymous" : S.name, time: "just now · " + timeNow(),
+    note: $("#p3Note").value.trim(), mine: true, ts: Date.now(), comments: P.comments };
+  if (P.type === "photo") m.src = P.photo; if (P.type === "text") m.text = P.text; if (P.type === "voice") { m.audio = P.audio; m.dur = Math.round(P.dur || 5); }
+  S.posts.push(m); save(); selPid = pid;
+  P = null; $("#p1Name").value = ""; $("#p2TextArea").value = ""; $("#p3Note").value = ""; $("#p2Guide").style.backgroundImage = ""; $("#p2Guide").classList.remove("has"); $("#p2Audio").hidden = true; $("#p2Timer").textContent = "0:00";
+  stack = [{ id: "posted", params: { mid: m.id } }]; render(1); vib([10, 30, 10]);
+};
+views.posted = ({ mid }) => {
+  const m = matById(mid), p = placeById(m.place);
+  const others = matsOf(p).filter(x => x.id !== mid).slice(0, 8);
+  const G = $("#poGrid"); G.innerHTML = "";
+  for (let i = 0; i < 9; i++) {
+    const c = document.createElement("div"); c.className = "cell" + (i === 4 ? " new" : "");
+    const o = i === 4 ? m : others[i < 4 ? i : i - 1];
+    c.innerHTML = o ? stampHTML(o, { size: "sm" }) : ""; G.appendChild(c);
+  }
+  $("#poWhere").textContent = p.name;
+  setTimeout(() => popRing($("#poGrid .cell.new .stamp")), 950);
+  $("#poMeta").textContent = `${m.type} · ${m.author} · ${timeNow()} · ${p.name}`;
+  $("#poAr").onclick = () => openAR(p, m.id);
+  $("#poMap").onclick = () => { home(); const pp = placeById(m.place); map.easeTo({ center: [pp.lng, pp.lat], zoom: 16.5, duration: 700 }); };
+};
+
+/* ---------------- me: calendar ---------------- */
+let meTab = "saved", meMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+function meItems() {
+  if (meTab === "saved") return S.saved.map(matById).filter(Boolean).map(m => ({ m, d: new Date(S.savedAt[m.id] || dateOf(m)) }));
+  return myMats().map(m => ({ m, d: dateOf(m) }));
+}
+function renderMe(slide) {
+  const y = meMonth.getFullYear(), mo = meMonth.getMonth();
+  $("#meName").textContent = `${S.name} · edit`;
+  $("#meYear").textContent = `${y} · ${meTab === "saved" ? "saved" : "my archive"}`;
+  $("#meMonth").textContent = MONTHS_L[mo];
+  const all = meItems(), inMonth = all.filter(x => x.d.getFullYear() === y && x.d.getMonth() === mo).sort((a, b) => a.d - b.d);
+  const ids = inMonth.map(x => x.m.id);
+  buildCascade($("#meCascade"), inMonth.map(x => x.m).reverse(), false);
+  $("#meCascade").onclick = () => { if (ids.length) openViewer(ids, 0, $("#cal .stamp")); };
+  $("#calHead").innerHTML = ["s","m","t","w","t","f","s"].map(d => `<span>${d}</span>`).join("");
+  const cal = $("#cal"); cal.innerHTML = "";
+  const first = new Date(y, mo, 1).getDay(), days = new Date(y, mo + 1, 0).getDate(), today = new Date();
+  const cells = Math.ceil((first + days) / 7) * 7;
+  let k = 0;
+  for (let i = 0; i < cells; i++) {
+    const c = document.createElement("div"), dn = i - first + 1;
+    if (dn < 1 || dn > days) { c.className = "day blank"; cal.appendChild(c); continue; }
+    const items = inMonth.filter(x => x.d.getDate() === dn);
+    c.className = "day" + (items.length ? " has" : "") + (today.getFullYear() === y && today.getMonth() === mo && today.getDate() === dn ? " today" : "");
+    if (items.length) {
+      c.innerHTML = stampHTML(items[0].m, { size: "xs", style: `animation-delay:${200 + k++ * 60}ms` }) + (items.length > 1 ? `<span class="ct">${items.length}</span>` : "");
+      c.onclick = () => openViewer(ids, ids.indexOf(items[0].m.id), c.querySelector(".stamp"));
+    } else c.innerHTML = `<span class="num">${dn}</span>`;
+    cal.appendChild(c);
+  }
+  if (slide) { cal.classList.remove("slide-l", "slide-r"); void cal.offsetWidth; cal.classList.add(slide > 0 ? "slide-l" : "slide-r"); }
+  const visited = new Set(S.saved.map(id => (matById(id) || {}).place).concat(myMats().map(m => m.place)));
+  $("#meStats").textContent = `${S.saved.length} saved · ${myMats().length} left · ${visited.size} places`;
+  $$("#meTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === meTab));
+}
+views.me = () => { $("#meName").hidden = false; $("#meNameInput").hidden = true; renderMe(0); };
+$$("#meTabs button").forEach(b => b.onclick = () => { if (meTab === b.dataset.t) return; meTab = b.dataset.t; renderMe(meTab === "mine" ? 1 : -1); });
+$("#meNext").onclick = () => { meMonth = new Date(meMonth.getFullYear(), meMonth.getMonth() + 1, 1); renderMe(1); };
+$("#mePrev").onclick = () => { meMonth = new Date(meMonth.getFullYear(), meMonth.getMonth() - 1, 1); renderMe(-1); };
+$("#meName").onclick = () => { const inp = $("#meNameInput"); inp.value = S.name; inp.hidden = false; $("#meName").hidden = true; inp.focus(); };
+const saveName = () => { const inp = $("#meNameInput"); if (inp.hidden) return; const v = inp.value.trim().toLowerCase(); if (v) S.name = v; save(); inp.hidden = true; $("#meName").hidden = false; renderMe(0); };
+$("#meNameInput").addEventListener("blur", saveName);
+$("#meNameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
+
+/* ---------------- boot ---------------- */
+selPid = nearestPlace().id;
+refresh();
+if (S.mode === "gps") startGPS();
+window.addEventListener("resize", () => map.resize());
+window.__bubble = { go, S, openViewer, select, map };
+})();
