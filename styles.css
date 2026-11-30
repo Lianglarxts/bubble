@@ -638,7 +638,6 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 .gal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .gal-cell { position: relative; aspect-ratio: 1; display: grid; place-items: center; padding: 0; }
 .gal-cell .stamp { width: 100%; animation: cellIn .5s var(--spring) both; }
-#app.orig .gal-cell .stamp:not(.xs):not(.blank) { aspect-ratio: 1 !important; width: 100% !important; }
 .gal-d { position: absolute; left: 6px; bottom: 5px; font-size: 9.5px; padding: 1px 5px; border-radius: 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--ink); pointer-events: none; }
 .gal-empty { text-align: center; padding: 80px 24px; }
 .gal.slide-l { animation: galL .45s var(--ease); } .gal.slide-r { animation: galR .45s var(--ease); }
@@ -667,3 +666,16 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 .shape-seg button { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--soft); transition: background .2s, color .2s; }
 .shape-seg button svg { width: 17px; height: 17px; }
 .shape-seg button.on { background: var(--ink); color: var(--bg); }
+
+/* original shapes in the gallery: each thing at its real proportions, staggered like a moodboard */
+#app.orig .gal-grid { display: block; columns: 3; column-gap: 6px; }
+#app.orig .gal-cell { display: block; width: 100%; aspect-ratio: auto; margin: 0 0 6px; break-inside: avoid; }
+#app.orig .gal-cell .stamp:not(.blank) { width: 100% !important; aspect-ratio: var(--ar, .8) !important; }
+/* ...and in the calendar */
+.day .stamp.xs { transition: aspect-ratio .5s var(--spring), border-radius .5s var(--spring), width .5s var(--spring); }
+#app.orig .day .stamp.xs { width: min(76%, calc(64% * var(--ar, .8))); aspect-ratio: var(--ar, .8) !important; border-radius: 3px; }
+#app.orig .day .stamp.xs .st-in { border-radius: 3px; }
+#app.orig .day .stamp.xs::after { opacity: 0; }
+/* the switch lives bottom-right, next to saved / my archive */
+#me .dock.in-screen { justify-content: center; }
+#me .dock .shape-seg { position: absolute; right: 16px; bottom: 2px; background: var(--surf2); box-shadow: 0 6px 18px -8px rgba(0,0,0,.35); }
