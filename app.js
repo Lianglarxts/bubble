@@ -1321,7 +1321,7 @@ function runIntro() {
     // where it rises to: centred left-right, a little above the middle of the space above the slogan, never touching it
     const body = $(".si-body"), bt = body.getBoundingClientRect().top - r.top - 18;
     const sz = Math.max(64, Math.min(128, bt - 170)), bh = sz + 14 + 18;
-    b.setProperty("--upsz", `${sz}px`); b.setProperty("--uptop", `${Math.max(64, (bt - bh) * .42)}px`);
+    b.setProperty("--upsz", `${sz}px`); b.setProperty("--uptop", `${Math.max(64, 56 + (bt - 56 - bh) * .46)}px`);
   }
   const showHold = () => { placeBrand(); requestAnimationFrame(() => $("#splash").classList.add("gone")); };
   const hold = () => { if (held) return; held = true; clearTimeout(timer); showHold(); timer = setTimeout(rise, 2000); };   // freeze on the logo ~2 s
@@ -1329,7 +1329,7 @@ function runIntro() {
     if (si.hidden) showHold(); el.classList.add("risen"); setTimeout(() => si.classList.add("up"), 60); }
   vid.addEventListener("ended", hold);
   vid.play().catch(() => { end.hidden = false; hold(); });             // autoplay refused (low-power mode): show the last frame instead
-  setTimeout(() => { if (!held && vid.currentTime === 0) { end.hidden = false; hold(); } }, 2500);
+  setTimeout(() => { if (!held && vid.currentTime === 0) { end.hidden = false; hold(); } }, 4500);
   skip.onclick = e => { e.stopPropagation(); vib(6); rise(); };
   $$("#signin .si-btn").forEach(b => b.onclick = () => {
     if (el.classList.contains("busy")) return; el.classList.add("busy"); b.classList.add("loading"); vib(8);
