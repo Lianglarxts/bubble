@@ -299,7 +299,7 @@ function fxCol() { return theme === "dark"
   ? { rain: "rgba(200,216,236,.40)", ring: "rgba(200,216,236,.50)", snow: "rgba(255,255,255,.88)", snowEdge: null, cloud: "rgba(0,0,0,.22)", fog: "rgba(236,231,220,.075)",
       bird: "#F4F1EA", shadow: "rgba(0,0,0,.40)", flash: "255,255,255", blade: ["#33573B", "#4C7A50", "#6B9A62"], flowerC: "#F2C14E" }
   : { rain: "rgba(48,80,124,.36)", ring: "rgba(48,80,124,.42)", snow: "#FFFFFF", snowEdge: "rgba(0,0,0,.14)", cloud: "rgba(28,46,58,.065)", fog: "rgba(255,255,255,.42)",
-      bird: "#FFFFFF", shadow: "rgba(30,50,40,.22)", flash: "255,255,255", blade: ["#7C9443", "#98AE52", "#B5C36A"], flowerC: "#F2B83C" }; }
+      bird: "#FFFFFF", birdEdge: "rgba(40,60,50,.45)", shadow: "rgba(30,50,40,.24)", flash: "255,255,255", blade: ["#7C9443", "#98AE52", "#B5C36A"], flowerC: "#F2B83C" }; }
 const FLOWERS = ["#F6E58D", "#E8553F", "#6E9BE8", "#F4A3C4", "#FFFFFF"];   // light yellow, red, blue, pink, white
 function placeFx() {
   const { w, h, cx, cy, R } = circleBox(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(w * dpr), H = Math.round(h * dpr);
@@ -310,7 +310,7 @@ function placeFx() {
 
 /* ---- grass + flowers: a fixed grid in real metres over every green patch, so zooming out makes tufts smaller (never fewer) ---- */
 const GR = { layers: [], tufts: [], ok: false, t: 0 };
-const CELL = 9, TUFT_H = 10, GRASS_Z = 14.4;                           // metres
+const CELL = 9, TUFT_H = 9, GRASS_Z = 14.4;                           // metres
 function isGreen(l) { const id = l.id, sl = l["source-layer"] || "";
   return l.type === "fill" && sl !== "water" && sl !== "building" && !/ice|glacier|sand|beach|rock/.test(id) &&
     (sl === "park" || sl === "landcover" || /park|grass|meadow|garden|scrub|cemetery|pitch|golf|wood|forest/.test(id)); }
@@ -338,7 +338,7 @@ function buildGrass() {
       for (let i = Math.floor(x0 / CELL); i <= x1 / CELL; i++) for (let j = Math.floor(y0 / CELL); j <= y1 / CELL; j++) {
         const key = i + "," + j; if (seen.has(key)) continue;
         const h = hash2(i, j, 1);
-        const flower = hash2(Math.floor(i / 7), Math.floor(j / 7), 9) < .22 && hash2(i, j, 5) < .16;   // flowers gather in a few loose patches
+        const flower = hash2(Math.floor(i / 7), Math.floor(j / 7), 9) < .3 && hash2(i, j, 5) < .24;   // flowers gather in a few loose patches
         if (h > .46 && !flower) continue;
         const x = (i + .15 + hash2(i, j, 2) * .7) * CELL, y = (j + .15 + hash2(i, j, 3) * .7) * CELL;
         if (!inRing(x, y, rings[0]) || rings.slice(1).some(r => inRing(x, y, r))) continue;
@@ -369,7 +369,7 @@ function drawGrass(A, now, z, K, cx, cy, R) {
   }
   fx.globalAlpha = fade;
   paths.forEach((p, k) => { fx.fillStyle = K.blade[k]; fx.fill(p); });
-  const fr = Math.max(.9, 2.1 * s);                                    // ~2 m blossoms: dots far away, little five-petal flowers up close
+  const fr = Math.max(1.1, 2.5 * s);                                    // ~2 m blossoms: dots far away, little five-petal flowers up close
   for (const [x, y, g] of blooms) for (let q = 0; q < g.fn; q++) {
     const qx = x + (q ? (hash2(q, g.x | 0, 11) - .5) * 5 * s : 0), qy = y + (q ? (hash2(q, g.y | 0, 12) - .5) * 4 * s : 0);
     fx.fillStyle = g.fl;
@@ -381,14 +381,14 @@ function drawGrass(A, now, z, K, cx, cy, R) {
 }
 
 /* ---- birds: a few swallows, seen from above, flying over the real ground ---- */
-function drawBird(x, y, a, f, k, col) {
+function drawBird(x, y, a, f, k, col, edge) {
   const sp = 5 + 4.5 * f, sw = 3.4 - 2.4 * f;
   fx.save(); fx.translate(x, y); fx.rotate(a); fx.scale(k, k); fx.fillStyle = col;
   fx.beginPath(); fx.moveTo(4.2, 0);
   fx.quadraticCurveTo(1.6, -1.2, .4, -1.1); fx.quadraticCurveTo(-.6, -sp * .55, -sw - 1.2, -sp); fx.quadraticCurveTo(-1.4, -sp * .45, -1.8, -1);
   fx.lineTo(-5.6, -2.4); fx.lineTo(-3.6, 0); fx.lineTo(-5.6, 2.4); fx.lineTo(-1.8, 1);
   fx.quadraticCurveTo(-1.4, sp * .45, -sw - 1.2, sp); fx.quadraticCurveTo(-.6, sp * .55, .4, 1.1); fx.quadraticCurveTo(1.6, 1.2, 4.2, 0);
-  fx.fill(); fx.restore();
+  fx.fill(); if (edge) { fx.strokeStyle = edge; fx.lineWidth = .6 / k; fx.stroke(); } fx.restore();
 }
 function spawnFlock() {
   const { cx, cy, R } = circleBox(), hd = Math.atan2(WX.vy, WX.vx) + rr(-.7, .7), side = rr(-.4, .4);
@@ -456,7 +456,7 @@ function fxLoop(now) {
     for (const b of f.birds) { if (b.glide > 0) b.glide -= sec; else { b.ph += b.fs * sec; if (Math.random() < .004 * dt) b.glide = rr(.6, 1.6); } }
     for (const pass of [0, 1]) for (const b of f.birds) {
       const bx = hx + (ca * b.bx - sa * b.by) * k, by = hy + (sa * b.bx + ca * b.by) * k, flap = b.glide > 0 ? .6 : .5 + .5 * Math.sin(b.ph);
-      if (pass === 0) drawBird(bx + 9 * k, by + 12 * k, f.hd, flap, k, K.shadow); else drawBird(bx, by, f.hd, flap, k, K.bird);
+      if (pass === 0) drawBird(bx + 9 * k, by + 12 * k, f.hd, flap, k, K.shadow); else drawBird(bx, by, f.hd, flap, k, K.bird, K.birdEdge);
     }
     const dist = Math.hypot(hx - cx, hy - cy);
     if (dist < R) f.seen = true;
