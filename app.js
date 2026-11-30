@@ -265,81 +265,168 @@ wxEl.onclick = e => {
   applyWx(); toast(WX.force ? `preview · ${WX_NAME[WX.force]}` : "back to today's weather");
 };
 
-/* particles live in the circle's box, in 0..1 units, so resizing keeps them in place */
+/* Two kinds of things live in the bubble:
+   - falling weather (rain, snow, fog) is in the air in front of you: it stays in screen space, in 0..1 units of the circle's box
+   - things on or above the ground (grass, flowers, cloud shadows, birds) are pinned to real metres, so they pan and scale with the map */
+const KX = 111320 * Math.cos(rad(S.me.lat)), KY = 110540;              // metres per degree around here
+function viewAffine() {                                                // metres → screen pixels for this frame (the map never rotates)
+  const c = map.getCenter(), p0 = map.project(c), p1 = map.project([c.lng + 100 / KX, c.lat]), p2 = map.project([c.lng, c.lat + 100 / KY]);
+  return { ox: p0.x, oy: p0.y, mx0: c.lng * KX, my0: c.lat * KY, sx: (p1.x - p0.x) / 100, sy: (p2.y - p0.y) / 100 };
+}
+const toScr = (A, mx, my) => [A.ox + (mx - A.mx0) * A.sx, A.oy + (my - A.my0) * A.sy];
+const toM = pt => { const ll = map.unproject(pt); return [ll.lng * KX, ll.lat * KY]; };
+const hash2 = (i, j, s) => { let h = (i * 374761393 + j * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+
 let FXP = { drops: [], rings: [], flakes: [], clouds: [], fog: [], flock: null, nextFlock: 0, flash: 0, nextFlash: 0 };
 const rr = (a, b) => a + Math.random() * (b - a);
+function newCloud(A, upwind) {
+  const { cx, cy, R } = circleBox();
+  let sx, sy;
+  if (upwind) { const a = Math.atan2(WX.vy, WX.vx) + Math.PI + rr(-.8, .8); sx = cx + Math.cos(a) * R * 1.7; sy = cy + Math.sin(a) * R * 1.7; }
+  else { const a = rr(0, 6.3), r = Math.sqrt(Math.random()) * R * 1.2; sx = cx + Math.cos(a) * r; sy = cy + Math.sin(a) * r; }
+  const [mx, my] = toM([sx, sy]), size = rr(.8, 1.3);
+  return { mx, my, parts: Array.from({ length: 6 }, () => [rr(-110, 110) * size, rr(-45, 45) * size, rr(45, 85) * size]) };
+}
 function resetFx() {
   const rain = WX.kind === "rain" || WX.kind === "drizzle" || WX.kind === "storm";
   FXP.drops = rain ? Array.from({ length: Math.round(150 * WX.amt) }, () => ({ u: Math.random(), v: Math.random(), s: rr(.75, 1.25), l: rr(7, 15) })) : [];
   FXP.flakes = WX.kind === "snow" ? Array.from({ length: Math.round(110 * WX.amt) }, () => ({ u: Math.random(), v: Math.random(), r: rr(.8, 2.3), ph: rr(0, 6.3) })) : [];
   FXP.fog = WX.kind === "fog" ? Array.from({ length: 6 }, (_, k) => ({ u: rr(-.4, 1), v: (k + .5) / 6 + rr(-.04, .04), w: rr(.5, .9), h: rr(.05, .09), s: rr(.6, 1.4) * (k % 2 ? 1 : -1) })) : [];
-  FXP.clouds = Array.from({ length: WX.clouds }, () => ({ u: rr(-.3, 1.1), v: rr(0, 1), sc: rr(.7, 1.3),
-    parts: Array.from({ length: 5 }, () => [rr(-.09, .09), rr(-.04, .04), rr(.045, .085)]) }));
-  FXP.rings = []; FXP.flock = null; FXP.nextFlock = performance.now() + rr(1500, 4000); FXP.nextFlash = performance.now() + rr(3000, 7000);
+  FXP.clouds = mapReady ? Array.from({ length: WX.clouds }, () => newCloud(null, false)) : [];
+  FXP.rings = []; FXP.flock = null; FXP.nextFlock = performance.now() + rr(2000, 5000); FXP.nextFlash = performance.now() + rr(3000, 7000);
 }
 function fxCol() { return theme === "dark"
-  ? { rain: "rgba(200,216,236,.40)", ring: "rgba(200,216,236,.50)", snow: "rgba(255,255,255,.88)", snowEdge: null, cloud: "rgba(0,0,0,.24)", fog: "rgba(236,231,220,.075)", bird: "#ECE7DC", shadow: "rgba(0,0,0,.38)", flash: "255,255,255" }
-  : { rain: "rgba(48,80,124,.36)", ring: "rgba(48,80,124,.42)", snow: "#FFFFFF", snowEdge: "rgba(0,0,0,.14)", cloud: "rgba(28,46,58,.065)", fog: "rgba(255,255,255,.42)", bird: "#1A1A1A", shadow: "rgba(0,0,0,.14)", flash: "255,255,255" }; }
+  ? { rain: "rgba(200,216,236,.40)", ring: "rgba(200,216,236,.50)", snow: "rgba(255,255,255,.88)", snowEdge: null, cloud: "rgba(0,0,0,.22)", fog: "rgba(236,231,220,.075)",
+      bird: "#F4F1EA", shadow: "rgba(0,0,0,.40)", flash: "255,255,255", blade: ["#33573B", "#4C7A50", "#6B9A62"], flowerC: "#F2C14E" }
+  : { rain: "rgba(48,80,124,.36)", ring: "rgba(48,80,124,.42)", snow: "#FFFFFF", snowEdge: "rgba(0,0,0,.14)", cloud: "rgba(28,46,58,.065)", fog: "rgba(255,255,255,.42)",
+      bird: "#FFFFFF", shadow: "rgba(30,50,40,.22)", flash: "255,255,255", blade: ["#7C9443", "#98AE52", "#B5C36A"], flowerC: "#F2B83C" }; }
+const FLOWERS = ["#F6E58D", "#E8553F", "#6E9BE8", "#F4A3C4", "#FFFFFF"];   // light yellow, red, blue, pink, white
 function placeFx() {
   const { w, h, cx, cy, R } = circleBox(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(w * dpr), H = Math.round(h * dpr);
   if (fxEl.width !== W || fxEl.height !== H) { fxEl.width = W; fxEl.height = H; }
   fxEl.style.clipPath = tintEl.style.clipPath;
   wxEl.style.transform = `translate(${cx.toFixed(0)}px, ${(cy + R + 10).toFixed(0)}px) translate(-50%, 0)`;
 }
-function drawBird(x, y, a, flap, col) {
-  const span = 3.6 + 3.4 * flap, sweep = 2.6 - flap * 1.4;
-  fx.save(); fx.translate(x, y); fx.rotate(a); fx.strokeStyle = col; fx.fillStyle = col; fx.lineWidth = 1.5; fx.lineCap = fx.lineJoin = "round";
-  fx.beginPath(); fx.moveTo(-sweep, -span); fx.quadraticCurveTo(1.2, -span * .35, .6, 0); fx.quadraticCurveTo(1.2, span * .35, -sweep, span); fx.stroke();
-  fx.beginPath(); fx.ellipse(0, 0, 3.4, 1.15, 0, 0, Math.PI * 2); fx.fill();
-  fx.beginPath(); fx.moveTo(-3, 0); fx.lineTo(-5, -1.1); fx.lineTo(-5, 1.1); fx.closePath(); fx.fill();
-  fx.restore();
+
+/* ---- grass + flowers: a fixed grid in real metres over every green patch, so zooming out makes tufts smaller (never fewer) ---- */
+const GR = { layers: [], tufts: [], ok: false, t: 0 };
+const CELL = 9, TUFT_H = 10, GRASS_Z = 14.4;                           // metres
+function isGreen(l) { const id = l.id, sl = l["source-layer"] || "";
+  return l.type === "fill" && sl !== "water" && sl !== "building" && !/ice|glacier|sand|beach|rock/.test(id) &&
+    (sl === "park" || sl === "landcover" || /park|grass|meadow|garden|scrub|cemetery|pitch|golf|wood|forest/.test(id)); }
+function addGrass() { GR.layers = tint.getStyle().layers.filter(isGreen).map(l => l.id); GR.ok = true; tint.on("idle", queueGrass); }
+function remakeGrass() {}
+let grassT = 0; function queueGrass() { clearTimeout(grassT); grassT = setTimeout(buildGrass, 60); }
+map.on("moveend", queueGrass);
+function inRing(x, y, ring) { let ins = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+  const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+  if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
+function buildGrass() {
+  if (!GR.ok || map.getZoom() < GRASS_Z - .3) { GR.tufts = []; return; }
+  const { cx, cy, R } = circleBox(), pad = R * 1.5;
+  let feats; try { feats = tint.queryRenderedFeatures([[cx - pad, cy - pad], [cx + pad, cy + pad]], { layers: GR.layers }); } catch (e) { return; }
+  const [ax, ay] = toM([cx - pad, cy + pad]), [bx, by] = toM([cx + pad, cy - pad]);
+  const seen = new Set(), out = [];
+  for (const f of feats) {
+    const g = f.geometry, polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+    for (const poly of polys) {
+      const rings = poly.map(r => r.map(([lng, lat]) => [lng * KX, lat * KY]));
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [x, y] of rings[0]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      x0 = Math.max(x0, ax); x1 = Math.min(x1, bx); y0 = Math.max(y0, ay); y1 = Math.min(y1, by);
+      if (x0 > x1 || y0 > y1 || (x1 - x0) * (y1 - y0) / (CELL * CELL) > 60000) continue;
+      for (let i = Math.floor(x0 / CELL); i <= x1 / CELL; i++) for (let j = Math.floor(y0 / CELL); j <= y1 / CELL; j++) {
+        const key = i + "," + j; if (seen.has(key)) continue;
+        const h = hash2(i, j, 1);
+        const flower = hash2(Math.floor(i / 7), Math.floor(j / 7), 9) < .22 && hash2(i, j, 5) < .16;   // flowers gather in a few loose patches
+        if (h > .46 && !flower) continue;
+        const x = (i + .15 + hash2(i, j, 2) * .7) * CELL, y = (j + .15 + hash2(i, j, 3) * .7) * CELL;
+        if (!inRing(x, y, rings[0]) || rings.slice(1).some(r => inRing(x, y, r))) continue;
+        seen.add(key);
+        const v = hash2(i, j, 4);
+        out.push({ x, y, n: 3 + (v * 3 | 0), s: .75 + hash2(i, j, 6) * .5, v, fl: flower ? FLOWERS[hash2(i, j, 7) * FLOWERS.length | 0] : null, fn: 1 + (hash2(i, j, 8) * 2.4 | 0) });
+      }
+    }
+  }
+  GR.tufts = out;
 }
-function spawnFlock(now, R) {
-  const base = Math.atan2(WX.vy, WX.vx) + rr(-.7, .7), n = 2 + (Math.random() * 4 | 0), side = rr(-.45, .45);
-  FXP.flock = { a: base, x: -Math.cos(base) * R * 1.25 - Math.sin(base) * side * R, y: -Math.sin(base) * R * 1.25 + Math.cos(base) * side * R, d: 0, sp: rr(38, 52),
-    birds: Array.from({ length: n }, (_, k) => ({ bx: -Math.ceil(k / 2) * rr(8, 11), by: (k % 2 ? -1 : 1) * Math.ceil(k / 2) * rr(6, 9), ph: rr(0, 6.3), fs: rr(9, 12), glide: 0 })) };
+function drawGrass(A, now, z, K, cx, cy, R) {
+  const fade = Math.max(0, Math.min(1, (z - GRASS_Z) / .6)); if (!fade || !GR.tufts.length) return;
+  const s = Math.abs(A.sx), H = TUFT_H * s, wind = Math.min(1, WX.wind / 30), t = now / 1000, lean = WX.vx >= 0 ? 1 : -1;
+  const spd = 1.1 + wind * 2.4, amp = .1 + wind * .22;
+  const paths = [new Path2D(), new Path2D(), new Path2D()], blooms = [];
+  const lim = (R + H) * (R + H);
+  for (const g of GR.tufts) {
+    const [x, y] = toScr(A, g.x, g.y); const dx = x - cx, dy = y - cy; if (dx * dx + dy * dy > lim) continue;
+    const L0 = H * g.s, sway = Math.sin(spd * t - (g.x * WX.vx - g.y * WX.vy) / 38) * amp * L0 * lean;
+    if (L0 > 1.6) for (let k = 0; k < g.n; k++) {
+      const o = (k - (g.n - 1) / 2) / g.n, L = L0 * (1 - Math.abs(o) * .5), bw = Math.max(.7, L0 * .13), bx = x + o * L0 * .35;
+      const tx = bx + o * L * .9 + sway * (1 - Math.abs(o) * .4), ty = y - L;
+      const p = paths[(k + (g.v * 3 | 0)) % 3];
+      p.moveTo(bx - bw / 2, y); p.quadraticCurveTo(bx + (tx - bx) * .35 - bw * .2, y - L * .55, tx, ty); p.quadraticCurveTo(bx + (tx - bx) * .35 + bw * .6, y - L * .5, bx + bw / 2, y); p.closePath();
+    }
+    if (g.fl) blooms.push([x + sway * .6, y - L0 * .8, g]);
+  }
+  fx.globalAlpha = fade;
+  paths.forEach((p, k) => { fx.fillStyle = K.blade[k]; fx.fill(p); });
+  const fr = Math.max(.9, 2.1 * s);                                    // ~2 m blossoms: dots far away, little five-petal flowers up close
+  for (const [x, y, g] of blooms) for (let q = 0; q < g.fn; q++) {
+    const qx = x + (q ? (hash2(q, g.x | 0, 11) - .5) * 5 * s : 0), qy = y + (q ? (hash2(q, g.y | 0, 12) - .5) * 4 * s : 0);
+    fx.fillStyle = g.fl;
+    if (fr < 2.2) { fx.beginPath(); fx.arc(qx, qy, fr, 0, 6.283); fx.fill(); continue; }
+    fx.beginPath(); for (let k = 0; k < 5; k++) { const a = k * 1.2566 + g.v * 6; fx.moveTo(qx + Math.cos(a) * fr * .62 + fr * .5, qy + Math.sin(a) * fr * .62); fx.arc(qx + Math.cos(a) * fr * .62, qy + Math.sin(a) * fr * .62, fr * .5, 0, 6.283); }
+    fx.fill(); fx.fillStyle = g.fl === "#F6E58D" ? "#FFFFFF" : K.flowerC; fx.beginPath(); fx.arc(qx, qy, fr * .3, 0, 6.283); fx.fill();
+  }
+  fx.globalAlpha = 1;
 }
+
+/* ---- birds: a few swallows, seen from above, flying over the real ground ---- */
+function drawBird(x, y, a, f, k, col) {
+  const sp = 5 + 4.5 * f, sw = 3.4 - 2.4 * f;
+  fx.save(); fx.translate(x, y); fx.rotate(a); fx.scale(k, k); fx.fillStyle = col;
+  fx.beginPath(); fx.moveTo(4.2, 0);
+  fx.quadraticCurveTo(1.6, -1.2, .4, -1.1); fx.quadraticCurveTo(-.6, -sp * .55, -sw - 1.2, -sp); fx.quadraticCurveTo(-1.4, -sp * .45, -1.8, -1);
+  fx.lineTo(-5.6, -2.4); fx.lineTo(-3.6, 0); fx.lineTo(-5.6, 2.4); fx.lineTo(-1.8, 1);
+  fx.quadraticCurveTo(-1.4, sp * .45, -sw - 1.2, sp); fx.quadraticCurveTo(-.6, sp * .55, .4, 1.1); fx.quadraticCurveTo(1.6, 1.2, 4.2, 0);
+  fx.fill(); fx.restore();
+}
+function spawnFlock() {
+  const { cx, cy, R } = circleBox(), hd = Math.atan2(WX.vy, WX.vx) + rr(-.7, .7), side = rr(-.4, .4);
+  const sx = cx - Math.cos(hd) * R * 1.15 - Math.sin(hd) * side * R, sy = cy - Math.sin(hd) * R * 1.15 + Math.cos(hd) * side * R;
+  const [mx, my] = toM([sx, sy]), n = 2 + (Math.random() * 2 | 0);       // just a few
+  FXP.flock = { mx, my, hd, sp: rr(26, 34), born: performance.now(), seen: false,
+    birds: Array.from({ length: n }, (_, k) => ({ bx: -k * rr(9, 13), by: (k % 2 ? -1 : 1) * Math.ceil(k / 2) * rr(8, 12), ph: rr(0, 6.3), fs: rr(9, 12), glide: 0 })) };
+}
+
 let fxLast = performance.now(), fxWasOn = false;
 function fxLoop(now) {
   requestAnimationFrame(fxLoop);
-  const dt = Math.min(50, now - fxLast) / 16.67; fxLast = now;
+  const dt = Math.min(50, now - fxLast) / 16.67, sec = dt / 60; fxLast = now;
   const z = mapReady ? map.getZoom() : 0;
   const on = !RM && !document.hidden && tintReady && z >= GLOBE_Z + 3 && !current();
   if (!on) { if (fxWasOn) fx.clearRect(0, 0, fxEl.width, fxEl.height); fxWasOn = false; return; }
   fxWasOn = true;
-  tickGrass(now, z);
-  const { cx, cy, R } = circleBox(), dpr = fxEl.width / Math.max(1, fxEl.clientWidth || 1), D = 2 * R, x0 = cx - R, y0 = cy - R, K = fxCol();
+  const { cx, cy, R } = circleBox(), dpr = fxEl.width / Math.max(1, fxEl.clientWidth || 1), D = 2 * R, x0 = cx - R, y0 = cy - R, K = fxCol(), A = viewAffine();
   fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, fxEl.width, fxEl.height);
-  const wind = Math.min(1, WX.wind / 30);
-  // cloud shadows drifting over the ground (flat shapes, no blur)
+  const wind = Math.min(1, WX.wind / 30), s = Math.abs(A.sx);
+  drawGrass(A, now, z, K, cx, cy, R);
+  // cloud shadows on the ground: real size (~200 m), drifting with the wind
   if (FXP.clouds.length) {
     fx.fillStyle = WX.kind === "rain" || WX.kind === "storm" ? K.cloud.replace(/[\d.]+\)$/, m => (parseFloat(m) * 1.35).toFixed(3) + ")") : K.cloud;
-    for (const c of FXP.clouds) {
-      c.u += WX.vx * (.00012 + wind * .0004) * dt; c.v += WX.vy * (.00012 + wind * .0004) * dt;
-      if (c.u > 1.35) c.u = -.35; if (c.u < -.35) c.u = 1.35; if (c.v > 1.35) c.v = -.35; if (c.v < -.35) c.v = 1.35;
-      fx.beginPath();
-      for (const [dx, dy, r] of c.parts) { const X = x0 + (c.u + dx * c.sc) * D, Y = y0 + (c.v + dy * c.sc) * D; fx.moveTo(X + r * c.sc * D, Y); fx.arc(X, Y, r * c.sc * D, 0, Math.PI * 2); }
-      fx.fill();
-    }
+    const v = (2 + wind * 9) * sec;
+    FXP.clouds = FXP.clouds.map(c => {
+      c.mx += WX.vx * v; c.my -= WX.vy * v;
+      const [X, Y] = toScr(A, c.mx, c.my), far = Math.hypot(X - cx, Y - cy) - 160 * s;
+      if (far > R * 6 || (far > R * 1.9 && ((X - cx) * WX.vx + (Y - cy) * WX.vy) > 0)) return newCloud(A, true);
+      fx.beginPath(); for (const [dx, dy, r] of c.parts) { const px = X + dx * s, py = Y - dy * s; fx.moveTo(px + r * s, py); fx.arc(px, py, r * s, 0, 6.283); } fx.fill();
+      return c;
+    });
   }
   if (FXP.fog.length) {
     fx.fillStyle = K.fog;
     for (const b of FXP.fog) { b.u += b.s * .00035 * dt; if (b.u > 1.1) b.u = -b.w; if (b.u < -b.w) b.u = 1.1;
       fx.beginPath(); const X = x0 + b.u * D, Y = y0 + b.v * D, bw = b.w * D, bh = b.h * D;
       if (fx.roundRect) fx.roundRect(X, Y - bh / 2, bw, bh, bh / 2); else fx.rect(X, Y - bh / 2, bw, bh); fx.fill(); }
-  }
-  // birds seen from above, with their shadow on the ground
-  const birdsOk = WX.kind === "clear" || WX.kind === "cloudy" || WX.kind === "fog" || WX.kind === "drizzle";
-  if (!FXP.flock && birdsOk && now > FXP.nextFlock) spawnFlock(now, R);
-  if (FXP.flock) {
-    const f = FXP.flock; f.d += f.sp * dt / 60; const ca = Math.cos(f.a), sa = Math.sin(f.a);
-    const hx = cx + f.x + ca * f.d, hy = cy + f.y + sa * f.d;
-    for (const b of f.birds) { if (b.glide > 0) b.glide -= dt / 60; else { b.ph += b.fs * dt / 60; if (Math.random() < .004 * dt) b.glide = rr(.6, 1.4); } }
-    for (const pass of [0, 1]) for (const b of f.birds) {
-      const bx = hx + ca * b.bx - sa * b.by, by = hy + sa * b.bx + ca * b.by, flap = b.glide > 0 ? .55 : .5 + .5 * Math.sin(b.ph);
-      if (pass === 0) drawBird(bx + 7, by + 10, f.a, flap, K.shadow); else drawBird(bx, by, f.a, flap, K.bird);
-    }
-    if (f.d > R * 2.7) { FXP.flock = null; FXP.nextFlock = now + rr(9000, 20000); }
   }
   // rain: slanted by the real wind, little rings where it lands
   if (FXP.drops.length) {
@@ -359,6 +446,22 @@ function fxLoop(now) {
     for (const g of FXP.rings) { fx.globalAlpha = 1 - g.t; fx.beginPath(); fx.ellipse(g.x, g.y, 1.5 + g.t * 8, (1.5 + g.t * 8) * .6, 0, 0, Math.PI * 2); fx.stroke(); }
     fx.globalAlpha = 1;
   }
+  // birds: positioned in metres, so they glide with the map when you pan
+  const birdsOk = WX.kind === "clear" || WX.kind === "cloudy" || WX.kind === "fog" || WX.kind === "drizzle";
+  if (!FXP.flock && birdsOk && now > FXP.nextFlock) spawnFlock();
+  if (FXP.flock) {
+    const f = FXP.flock, ca = Math.cos(f.hd), sa = Math.sin(f.hd);
+    f.mx += ca * f.sp * sec; f.my -= sa * f.sp * sec;
+    const [hx, hy] = toScr(A, f.mx, f.my), k = Math.max(.6, Math.min(1.5, Math.pow(2, z - 16) * 1.1));
+    for (const b of f.birds) { if (b.glide > 0) b.glide -= sec; else { b.ph += b.fs * sec; if (Math.random() < .004 * dt) b.glide = rr(.6, 1.6); } }
+    for (const pass of [0, 1]) for (const b of f.birds) {
+      const bx = hx + (ca * b.bx - sa * b.by) * k, by = hy + (sa * b.bx + ca * b.by) * k, flap = b.glide > 0 ? .6 : .5 + .5 * Math.sin(b.ph);
+      if (pass === 0) drawBird(bx + 9 * k, by + 12 * k, f.hd, flap, k, K.shadow); else drawBird(bx, by, f.hd, flap, k, K.bird);
+    }
+    const dist = Math.hypot(hx - cx, hy - cy);
+    if (dist < R) f.seen = true;
+    if ((f.seen && dist > R * 1.4) || now - f.born > 60000) { FXP.flock = null; FXP.nextFlock = now + rr(14000, 28000); }
+  }
   if (FXP.flakes.length) {
     fx.fillStyle = K.snow; if (K.snowEdge) { fx.strokeStyle = K.snowEdge; fx.lineWidth = .7; }
     for (const f of FXP.flakes) {
@@ -372,57 +475,7 @@ function fxLoop(now) {
     if (FXP.flash > .005) { fx.fillStyle = `rgba(${K.flash},${FXP.flash.toFixed(3)})`; fx.fillRect(x0, y0, D, D); FXP.flash *= Math.pow(.86, dt); }
   }
 }
-
-/* grass: every green patch on the map gets a pattern of little tufts; swapping frames makes a wave run through them */
-const GR = { size: 44, n: 30, frames: null, i: 0, last: 0, ok: false, key: "" };
-function isGreen(l) { const id = l.id, sl = l["source-layer"] || "";
-  return l.type === "fill" && sl !== "water" && sl !== "building" && !/ice|glacier|sand|beach|rock/.test(id) &&
-    (sl === "park" || sl === "landcover" || /park|grass|meadow|garden|scrub|cemetery|pitch|golf|wood|forest/.test(id)); }
-function grassFrames() {
-  const pr = 2, T = GR.size, S2 = T * pr, cv = document.createElement("canvas"); cv.width = cv.height = S2;
-  const g = cv.getContext("2d", { willReadFrequently: true });
-  const col = theme === "dark" ? "rgba(132,184,140,.50)" : "rgba(84,104,44,.42)";
-  const amp = Math.min(4.2, 1.2 + WX.wind / 9);
-  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const tufts = Array.from({ length: 6 }, () => ({ x: rnd() * T, y: rnd() * T, b: 2 + (rnd() * 2 | 0), h: 4 + rnd() * 3 }));
-  const frames = [];
-  for (let f = 0; f < GR.n; f++) {
-    g.clearRect(0, 0, S2, S2); g.strokeStyle = col; g.lineWidth = 1.1 * pr; g.lineCap = "round"; g.beginPath();
-    for (const t of tufts) {
-      const sway = Math.sin(2 * Math.PI * (f / GR.n - t.x / T - t.y / T * .4)) * amp;
-      for (let k = 0; k < t.b; k++) {
-        const o = k - (t.b - 1) / 2, h = t.h * (1 - Math.abs(o) * .18);
-        for (const ox of [-T, 0, T]) for (const oy of [-T, 0, T]) {
-          const bx = (t.x + o * 1.7 + ox) * pr, by = (t.y + oy) * pr;
-          if (bx < -12 * pr || bx > S2 + 12 * pr || by < -2 * pr || by > S2 + 12 * pr) continue;
-          g.moveTo(bx, by); g.quadraticCurveTo(bx + (o * 1.1 + sway * .35) * pr, by - h * .6 * pr, bx + (o * 2 + sway) * pr, by - h * pr);
-        }
-      }
-    }
-    g.stroke(); frames.push(g.getImageData(0, 0, S2, S2));
-  }
-  return frames;
-}
-function addGrass() {
-  try {
-    GR.frames = grassFrames(); GR.key = theme + Math.round(WX.wind);
-    tint.addImage("bb-grass", GR.frames[0], { pixelRatio: 2 });
-    const L = tint.getStyle().layers;
-    L.forEach((l, i) => { if (!isGreen(l)) return;
-      const nl = { id: "bb-grass-" + l.id, type: "fill", source: l.source, "source-layer": l["source-layer"],
-        paint: { "fill-pattern": "bb-grass", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15, 1] } };
-      if (l.filter) nl.filter = l.filter; if (l.minzoom != null) nl.minzoom = Math.max(13, l.minzoom); else nl.minzoom = 13;
-      const next = L[i + 1]; tint.addLayer(nl, next ? next.id : undefined); });
-    GR.ok = true;
-  } catch (e) { console.warn("grass", e); }
-}
-function remakeGrass() { if (!GR.ok) return; const key = theme + Math.round(WX.wind); if (key === GR.key) return; GR.key = key; GR.frames = grassFrames(); GR.i = -1; GR.last = 0; }
-function tickGrass(now, z) {
-  if (!GR.ok || z < 13.5) return;
-  const step = Math.max(45, 110 - WX.wind * 2.2);
-  if (now - GR.last < step) return; GR.last = now;
-  GR.i = (GR.i + 1) % GR.n; try { tint.updateImage("bb-grass", GR.frames[GR.i]); } catch (e) {}
-}
+map.once("load", () => { if (!FXP.clouds.length && WX.clouds) FXP.clouds = Array.from({ length: WX.clouds }, () => newCloud(null, false)); });
 requestAnimationFrame(fxLoop);
 fetchWx(); setInterval(fetchWx, 15 * 60 * 1000);
 
