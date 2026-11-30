@@ -15,7 +15,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css">
-<link rel="stylesheet" href="styles.css?v=29">
+<link rel="stylesheet" href="styles.css?v=30">
 </head>
 <body>
 <div id="app">
@@ -211,7 +211,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 
   <!-- ME (calendar) -->
   <section id="me" class="screen" hidden>
-    <header class="topbar sticky"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><button class="tag mono" id="meName"></button><input id="meNameInput" class="tag mono" hidden maxlength="20"><span class="spacer"></span><button class="round view-tog" id="meView" aria-label="switch gallery or calendar"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="15" height="14" rx="2"/><path d="M2.5 8h15M6.5 1.8v3.4M13.5 1.8v3.4"/></svg></button></header>
+    <header class="topbar sticky"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><button class="tag mono" id="meName"></button><input id="meNameInput" class="tag mono" hidden maxlength="20"><span class="spacer"></span><div class="shape-seg" id="meShape" role="group" aria-label="bubble or original shape"><button data-s="0" aria-label="bubbles"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><button data-s="1" aria-label="original shapes"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.8" y="3.8" width="12.4" height="12.4" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div><button class="round view-tog" id="meView" aria-label="switch gallery or calendar"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="15" height="14" rx="2"/><path d="M2.5 8h15M6.5 1.8v3.4M13.5 1.8v3.4"/></svg></button></header>
     <div class="me-stats"><span class="mono soft" id="meStats"></span></div>
     <div id="meGal" class="gal"></div>
     <div id="meCalWrap" hidden>
@@ -228,7 +228,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
   <div id="ripple"></div>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="data.js?v=29"></script>
-<script src="app.js?v=29"></script>
+<script src="data.js?v=30"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>

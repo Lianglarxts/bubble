@@ -646,10 +646,24 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 .cal-nav { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px 12px; }
 .cal-nav .mono { font-size: 12px; color: var(--ink); }
 
-/* ---------- back to my location ---------- */
-#meLocate { position: absolute; left: 0; top: 0; z-index: 3; width: 44px; height: 44px; flex-direction: column; gap: 0; background: var(--bg); color: var(--ink);
-  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); opacity: 0; pointer-events: none; transition: opacity .25s, scale .25s var(--spring); scale: .8; }
-#meLocate.show { opacity: 1; pointer-events: auto; scale: 1; }
-#meLocate svg { width: 15px; height: 15px; margin-top: 3px; }
-#meLocate .mono { font-size: 8.5px; line-height: 1; margin-top: 1px; }
-#app.globe #meLocate { opacity: 0; pointer-events: none; }
+/* ---------- back to my location: an edge tab ---------- */
+#meLocate { position: absolute; left: 0; top: 0; z-index: 4; padding: 0; pointer-events: none; visibility: hidden; }
+#meLocate.show { pointer-events: auto; visibility: visible; }
+.loc-in { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; background: var(--bg); color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 18px; box-shadow: 0 6px 18px -8px rgba(0,0,0,.35); white-space: nowrap; }
+#meLocate[data-side="r"] .loc-in { border-right: 0; border-radius: 18px 0 0 18px; padding-right: 14px; }
+#meLocate[data-side="l"] .loc-in { border-left: 0; border-radius: 0 18px 18px 0; padding-left: 14px; flex-direction: row-reverse; }
+#meLocate.show[data-side="r"] .loc-in { animation: locR .35s var(--spring); }
+#meLocate.show[data-side="l"] .loc-in { animation: locL .35s var(--spring); }
+#meLocate.show[data-side="t"] .loc-in, #meLocate.show[data-side="b"] .loc-in { animation: locP .3s var(--spring); }
+@keyframes locR { from { transform: translateX(100%); } } @keyframes locL { from { transform: translateX(-100%); } } @keyframes locP { from { transform: scale(.6); opacity: 0; } }
+.loc-me { width: 9px; height: 9px; border-radius: 50%; background: var(--me, #6FCF97); box-shadow: 0 0 0 3px color-mix(in srgb, var(--me, #6FCF97) 30%, transparent); flex: none; }
+.loc-d { font-size: 10.5px; }
+.loc-ar { width: 15px; height: 15px; flex: none; transition: transform .15s; }
+#app.globe #meLocate { visibility: hidden; pointer-events: none; }
+
+/* ---------- my page: bubble / original switch ---------- */
+.shape-seg { display: flex; padding: 3px; gap: 2px; border-radius: 20px; background: var(--glass); }
+.shape-seg button { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--soft); transition: background .2s, color .2s; }
+.shape-seg button svg { width: 17px; height: 17px; }
+.shape-seg button.on { background: var(--ink); color: var(--bg); }

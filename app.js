@@ -1273,6 +1273,7 @@ function renderMe(slide) {
   const visited = new Set(S.saved.map(id => (matById(id) || {}).place).concat(myMats().map(m => m.place)));
   $("#meStats").textContent = `${S.saved.length} saved · ${myMats().length} left · ${visited.size} places`;
   $$("#meTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === meTab));
+  $$("#meShape button").forEach(b => b.classList.toggle("on", +b.dataset.s === (S.orig ? 1 : 0)));
   const gal = meView === "gallery";
   $("#meGal").hidden = !gal; $("#meCalWrap").hidden = gal;
   $("#meView").innerHTML = gal ? CAL_ICON : GRID_ICON; $("#meView").setAttribute("aria-label", gal ? "show calendar" : "show gallery");
@@ -1322,6 +1323,7 @@ function renderCal(all, slide) {
   }
   if (slide) { cal.classList.remove("slide-l", "slide-r"); void cal.offsetWidth; cal.classList.add(slide > 0 ? "slide-l" : "slide-r"); }
 }
+$$("#meShape button").forEach(b => b.onclick = () => { if (+b.dataset.s !== (S.orig ? 1 : 0)) { toggleShape(false); renderMe(0); } });
 $("#meView").onclick = () => { meView = meView === "gallery" ? "calendar" : "gallery"; vib(6); renderMe(0); };
 views.me = () => { $("#meName").hidden = false; $("#meNameInput").hidden = true; renderMe(0); };
 $$("#meTabs button").forEach(b => b.onclick = () => { if (meTab === b.dataset.t) return; meTab = b.dataset.t; renderMe(meTab === "mine" ? 1 : -1); });
@@ -1332,16 +1334,36 @@ const saveName = () => { const inp = $("#meNameInput"); if (inp.hidden) return; 
 $("#meNameInput").addEventListener("blur", saveName);
 $("#meNameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
 
-/* ---------------- back to me: shows when your own pin has left the colour circle ---------------- */
-const locEl = document.createElement("button"); locEl.id = "meLocate"; locEl.className = "round"; locEl.setAttribute("aria-label", "back to my location");
-locEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.6 3.4a.9.9 0 0 0-1-.2L3.9 9.8a.9.9 0 0 0 .1 1.7l6.6 1.9 1.9 6.6a.9.9 0 0 0 1.7.1l6.6-15.7a.9.9 0 0 0-.2-1z"/></svg>' + '<span class="mono">me</span>';
+/* ---------------- back to me: when you've panned away, a tab pops out of the screen edge pointing at you ---------------- */
+const locEl = document.createElement("button"); locEl.id = "meLocate"; locEl.setAttribute("aria-label", "back to my location");
+locEl.innerHTML = `<span class="loc-in"><i class="loc-me"></i><span class="mono loc-d"></span><svg class="loc-ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.2 12.4 8l-3.9 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 mapEl.appendChild(locEl);
 for (const ev of ["pointerdown", "mousedown", "touchstart", "dblclick"]) locEl.addEventListener(ev, e => e.stopPropagation(), { passive: true });
 function updLocate() {
-  const { cx, cy, R } = circleBox(), p = map.project([S.me.lng, S.me.lat]);
-  const away = map.getZoom() >= GLOBE_Z && Math.hypot(p.x - cx, p.y - cy) > R - 6;
-  locEl.classList.toggle("show", away);
-  locEl.style.transform = `translate(${(cx + R * .76 - 22).toFixed(0)}px, ${(cy + R * .76 - 22).toFixed(0)}px)`;
+  const c = map.getCanvas(), w = c.clientWidth, h = c.clientHeight, base = mapEl.getBoundingClientRect();
+  const mr = $("#mapUI .microrow"), dk = $("#dock");
+  const T = mr ? mr.getBoundingClientRect().bottom - base.top + 10 : 110, B = dk ? dk.getBoundingClientRect().top - base.top - 12 : h - 130;
+  const p = map.project([S.me.lng, S.me.lat]);
+  const off = map.getZoom() >= GLOBE_Z && (p.x < 0 || p.x > w || p.y < T || p.y > B);
+  if (off !== locEl.classList.contains("show")) locEl.classList.toggle("show", off);
+  if (!off) return;
+  const { cx, cy } = circleBox(), dx = p.x - cx, dy = p.y - cy;
+  let t = Infinity, side = "r";
+  if (dx > 0 && (w - cx) / dx < t) { t = (w - cx) / dx; side = "r"; }
+  if (dx < 0 && -cx / dx < t) { t = -cx / dx; side = "l"; }
+  if (dy > 0 && (B - cy) / dy < t) { t = (B - cy) / dy; side = "b"; }
+  if (dy < 0 && (T - cy) / dy < t) { t = (T - cy) / dy; side = "t"; }
+  const ex = cx + dx * t, ey = cy + dy * t, pw = locEl.offsetWidth || 110, ph = locEl.offsetHeight || 36;
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  let x, y;
+  if (side === "r") { x = w - pw; y = cl(ey - ph / 2, T, B - ph); }
+  else if (side === "l") { x = 0; y = cl(ey - ph / 2, T, B - ph); }
+  else { x = cl(ex - pw / 2, 12, w - pw - 12); y = side === "t" ? T : B - ph; }
+  if (locEl.dataset.side !== side) locEl.dataset.side = side;
+  locEl.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  locEl.querySelector(".loc-ar").style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
+  const m = dist(S.me, map.getCenter());
+  locEl.querySelector(".loc-d").textContent = m >= 1000 ? (m / 1000).toFixed(1) + " km" : Math.round(m / 10) * 10 + " m";
 }
 locEl.onclick = e => { e.stopPropagation(); vib(8); map.flyTo({ center: [S.me.lng, S.me.lat], zoom: Math.max(map.getZoom(), 15.2), duration: 900, essential: true }); };
 /* ---------------- intro: logo animation → sign in → map ---------------- */
