@@ -141,9 +141,8 @@ function restyleMap(m, P, inside) {
         else if (sl === "park" || /park|grass|meadow|garden|scrub|cemetery|pitch|golf/.test(id)) c = P.green;
         else if (/wood|forest/.test(id) || sl === "landcover") c = P.wood;
         else if (sl === "building") c = P.building;
-        if (inside && sl === "building" && C.bld) {   // each building gets its own soft colour, picked from its id (or height) so it never flickers
-          const k = ["%", ["floor", ["/", ["to-number", ["coalesce", ["id"], ["*", ["coalesce", ["get", "render_height"], 0], 70]], 0], 10]], C.bld.length];
-          c = ["match", k, ...C.bld.slice(1).flatMap((v, i) => [i + 1, v]), C.bld[0]];
+        if (inside && sl === "building" && C.bld) {   // colour by height: houses → low-rise → mid-rise → apartments → towers
+          c = ["step", ["coalesce", ["get", "render_height"], 0], C.bld[2], 7, C.bld[4], 13, C.bld[3], 25, C.bld[0], 45, C.bld[1], 80, C.bld[5]];
         }
         m.setPaintProperty(id, "fill-color", c); m.setPaintProperty(id, "fill-outline-color", c); m.setPaintProperty(id, "fill-opacity", 1);
       }
