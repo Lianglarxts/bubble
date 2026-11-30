@@ -1146,9 +1146,9 @@ function buildBubbles() {
     if (open) {
       const k = fIdx >= 0 ? (i - fIdx + n) % n : i, hs = hashNum(m.id);
       // first few sit in front of you, the rest wrap around further out
-      b = h0 + (k === 0 ? 0 : (k % 2 ? 1 : -1) * (7 + Math.ceil(k / 2) * 13 + hs % 9));
-      el3 = k === 0 ? 2 : -26 + (hs >>> 3) % 60;                       // degrees above / below eye level
-      z = k === 0 ? 2.6 : 2.8 + ((hs >>> 5) % 90) / 10;               // metres away: 2.8 … 11.8
+      b = h0 + (k === 0 ? 0 : (k % 2 ? 1 : -1) * (7 + Math.ceil(k / 2) * 13 + hash2(hs, 3, 23) * 9));
+      el3 = k === 0 ? 2 : -26 + hash2(hs, 1, 21) * 60;                       // degrees above / below eye level
+      z = k === 0 ? 2.6 : 2.8 + hash2(hs, 2, 22) * 9;               // metres away: 2.8 … 11.8
       r = .2 + .62 * Math.sqrt(Math.min(1, likes / 3000));           // loved things are physically bigger
       size = 0;
     }
@@ -1168,8 +1168,8 @@ function buildBubbles() {
   // far-off specks drifting up behind everything, for depth
   if (open) for (let j = 0; j < 22; j++) {
     const sp = document.createElement("i"); sp.className = "arb-speck"; field.appendChild(sp);
-    const hs = hashNum(arState.p.id + j);
-    arState.bubbles.push({ el: sp, speck: true, b: h0 + (hs % 240) - 120, el3: -20 + (hs >>> 4) % 60, z: 14 + (hs >>> 7) % 16, r: .14 + ((hs >>> 9) % 10) / 50, ph: j * 2.3 });
+    const hs = hashNum(arState.p.id);
+    arState.bubbles.push({ el: sp, speck: true, b: h0 + hash2(j, hs, 31) * 240 - 120, el3: -20 + hash2(j, hs, 32) * 60, z: 14 + hash2(j, hs, 33) * 16, r: .14 + hash2(j, hs, 34) * .2, ph: j * 2.3 });
   }
   $("#arStatus").textContent = open ? `ar · ${ms.length} open ●` : "ar · sealed ○";
   $("#arSealed").hidden = open;
