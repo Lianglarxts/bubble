@@ -1380,7 +1380,7 @@ function runIntro() {
     b.setProperty("--cx", `${ox + 270.75 * k}px`); b.setProperty("--top", `${oy + 371.5 * k}px`); b.setProperty("--sz", `${162 * k}px`);
     si.hidden = false;
     const body = $(".si-body"), bt = body.getBoundingClientRect().top - r.top - 18;
-    const sz = Math.max(64, Math.min(128, (bt - 120) / 1.274 * .62)), bh = sz * 1.274;
+    const sz = Math.max(64, Math.min(128, (bt - 120) / 1.25 * .62)), bh = sz * 1.25;
     b.setProperty("--upsz", `${sz}px`); b.setProperty("--uptop", `${Math.max(64, 56 + (bt - 56 - bh) * .46)}px`);
   }
   // hold on the video's own last frame (no swap), then the logo lifts off and the video fades under it while it moves
