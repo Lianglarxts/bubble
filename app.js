@@ -22,6 +22,9 @@ const SEED = window.BUBBLE_SEED;
 const REACH = 50; // metres
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
+let introDone = false; const introQ = [];
+const afterIntro = fn => introDone ? fn() : introQ.push(fn);
+function introFinished() { if (introDone) return; introDone = true; introQ.splice(0).forEach(f => { try { f(); } catch (e) {} }); }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad = n => String(n).padStart(2, "0");
 const appEl = $("#app");
@@ -549,8 +552,10 @@ map.once("idle", () => {
   avEl.addEventListener("click", e => { if (map.getZoom() < GLOBE_Z) { e.stopPropagation(); diveIn(); } });
   fitGlobe(); setGlobeMode();
   // intro: the world turns until it faces you, then keeps drifting slowly
-  map.easeTo({ center: [S.me.lng, S.me.lat - 4], duration: 3200, easing: t => 1 - Math.pow(1 - t, 3) });
-  map.once("moveend", () => startSpin());
+  afterIntro(() => {
+    map.easeTo({ center: [S.me.lng, S.me.lat - 4], duration: 3200, easing: t => 1 - Math.pow(1 - t, 3) });
+    map.once("moveend", () => startSpin());
+  });
 });
 /* ---- light / dark ---- */
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
@@ -1299,10 +1304,40 @@ const saveName = () => { const inp = $("#meNameInput"); if (inp.hidden) return; 
 $("#meNameInput").addEventListener("blur", saveName);
 $("#meNameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
 
+/* ---------------- intro: logo animation → sign in → map ---------------- */
+function runIntro() {
+  const el = $("#intro"), vid = $("#splashVid"), end = $("#splashEnd"), q = new URLSearchParams(location.search);
+  let signed = false; try { signed = sessionStorage.getItem("bubble.signed") === "1"; } catch (e) {}
+  if (q.get("skip") === "1" || !el) { el && el.remove(); introFinished(); return; }
+  const t = theme === "light" ? "light" : "dark";
+  el.dataset.t = t; vid.src = `assets/intro-${t}.mp4?v=25`; end.src = `assets/intro-${t}-end.jpg?v=25`;
+  let held = false, timer = 0;
+  const hold = () => { if (held) return; held = true; clearTimeout(timer); timer = setTimeout(next, 2000); };   // freeze on the logo ~2 s
+  const next = () => { clearTimeout(timer); held = true; try { vid.pause(); } catch (e) {} if (signed) finish(); else showSignin(); };
+  vid.addEventListener("ended", hold);
+  vid.play().catch(() => { end.hidden = false; hold(); });             // autoplay refused (low-power mode): show the last frame instead
+  setTimeout(() => { if (!held && vid.currentTime === 0) { end.hidden = false; hold(); } }, 2500);
+  $("#skipSplash").onclick = e => { e.stopPropagation(); vib(6); next(); };
+  function showSignin() {
+    const si = $("#signin"), r = el.getBoundingClientRect(), W = r.width, H = r.height, k = Math.max(W / 540, H / 940);
+    const ox = (W - 540 * k) / 2, oy = (H - 940 * k) / 2, b = $("#siBrand").style;   // put the logo exactly where the video left it
+    b.setProperty("--cx", `${ox + 266 * k}px`); b.setProperty("--top", `${oy + 354 * k}px`); b.setProperty("--sz", `${157 * k}px`);
+    b.setProperty("--fs", `${21.5 * k}px`); b.setProperty("--gap", `${14 * k}px`);
+    si.hidden = false;
+    requestAnimationFrame(() => { $("#splash").classList.add("gone"); setTimeout(() => si.classList.add("up"), 120); });
+  }
+  $$("#signin .si-btn").forEach(b => b.onclick = () => {
+    if (el.classList.contains("busy")) return; el.classList.add("busy"); b.classList.add("loading"); vib(8);
+    setTimeout(() => { try { sessionStorage.setItem("bubble.signed", "1"); } catch (e) {} toast(`signed in with ${b.dataset.p} · demo`); finish(); }, 900);
+  });
+  $("#skipSign").onclick = () => { vib(6); finish(); };
+  function finish() { el.classList.add("out"); setTimeout(() => el.remove(), 650); introFinished(); }
+}
 /* ---------------- boot ---------------- */
 selPid = null; appEl.classList.toggle("orig", !!S.orig);
 refresh();
 if (S.mode === "gps") startGPS();
 window.addEventListener("resize", () => map.resize());
+runIntro();
 window.__bubble = { go, S, openViewer, select, map, tint, syncTint, fxState: () => ({ FXP, WX }) };
 })();

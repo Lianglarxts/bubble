@@ -582,3 +582,46 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 #wxTag i.pv { background: transparent; border: 1px solid currentColor; width: 5px; height: 5px; }
 #wxTag:empty { opacity: 0; }
 #app.globe #wxTag { opacity: 0; pointer-events: none; }
+
+/* ---------- logo in the top bar ---------- */
+.mark.logo { display: block; padding-left: 2px; }
+.mark.logo svg { width: 26px; height: 26px; display: block; color: var(--ink); }
+
+/* ---------- intro: splash video → sign in ---------- */
+#intro { position: absolute; inset: 0; z-index: 150; --ib: #0F0F18; --ii: #F3F1EC; background: var(--ib); color: var(--ii); transition: opacity .6s var(--ease); }
+#intro[data-t="light"] { --ib: #F2F3E7; --ii: #141414; }
+#intro.out { opacity: 0; pointer-events: none; }
+#intro .splash { position: absolute; inset: 0; transition: opacity .5s var(--ease); }
+#intro .splash.gone { opacity: 0; pointer-events: none; }
+#intro video, #intro #splashEnd { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.intro-skip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 58px); right: 18px; padding: 6px 12px; border-radius: 20px; font-size: 10.5px;
+  color: var(--ii); border: 1px solid color-mix(in srgb, var(--ii) 30%, transparent); background: color-mix(in srgb, var(--ib) 60%, transparent); }
+#intro .signin { position: absolute; inset: 0; }
+/* the logo sits exactly where the video left it, then floats up as the sign-in arrives */
+.si-brand { position: absolute; left: var(--cx, 50%); top: var(--top, 38%); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--gap, 14px);
+  transition: top .9s var(--ease), left .9s var(--ease), gap .9s var(--ease); }
+.si-logo svg { display: block; width: var(--sz, 161px); height: var(--sz, 161px); color: var(--ii); transition: width .9s var(--ease), height .9s var(--ease); }
+.si-name { font-family: "Geist", sans-serif; font-weight: 400; font-size: var(--fs, 21px); line-height: 1; letter-spacing: .32em; margin-right: -.32em; transition: font-size .9s var(--ease); }
+.signin.up .si-brand { top: 17%; left: 50%; gap: 12px; }
+.signin.up .si-logo svg { width: 72px; height: 72px; }
+.signin.up .si-name { font-size: 15px; }
+.si-body { position: absolute; left: 24px; right: 24px; bottom: calc(env(safe-area-inset-bottom, 0px) + 34px); display: flex; flex-direction: column; gap: 10px;
+  opacity: 0; transform: translateY(18px); transition: opacity .7s var(--ease) .35s, transform .8s var(--ease) .35s; }
+.signin.up .si-body { opacity: 1; transform: none; }
+.si-line { font-family: "Instrument Serif", serif; font-size: 34px; line-height: 1.05; margin: 0; color: var(--ii); }
+.si-body .soft { color: color-mix(in srgb, var(--ii) 62%, transparent); margin: 0 0 14px; }
+.si-btns { display: flex; flex-direction: column; gap: 10px; }
+.si-btn { position: relative; height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 10px; font-family: "Geist", sans-serif;
+  font-size: 15.5px; font-weight: 500; transition: transform .2s var(--spring), opacity .2s; }
+.si-btn:active { transform: scale(.98); }
+.si-btn svg { width: 19px; height: 19px; flex: none; }
+.si-btn.apple { background: var(--ii); color: var(--ib); }
+.si-btn.google { background: transparent; color: var(--ii); border: 1px solid color-mix(in srgb, var(--ii) 28%, transparent); }
+#intro[data-t="light"] .si-btn.google { background: #FFFFFF; border-color: rgba(0,0,0,.14); }
+.si-btn.loading span, .si-btn.loading svg { opacity: 0; }
+.si-btn.loading::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: siSpin .7s linear infinite; }
+#intro.busy .si-btn:not(.loading) { opacity: .45; }
+@keyframes siSpin { to { transform: rotate(360deg); } }
+.si-skip { align-self: center; padding: 10px 14px; font-size: 11px; color: var(--ii); text-decoration: underline; text-underline-offset: 3px; opacity: .75; }
+.si-legal { text-align: center; margin: 0; font-size: 9.5px; color: color-mix(in srgb, var(--ii) 45%, transparent); }
+@media (prefers-reduced-motion: reduce) { .si-brand, .si-logo svg, .si-name, .si-body { transition: none; } }
