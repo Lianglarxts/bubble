@@ -773,3 +773,6 @@ html.pwa #app { bottom: auto; height: var(--app-h, 100%); }
   background: rgba(0,0,0,.38); white-space: nowrap; transition: opacity .3s; }
 .arb-speck { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.9), rgba(255,255,255,.25) 45%, rgba(255,255,255,.05) 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
+
+.vw-credit { margin: -2px 0 8px; font-size: 9.5px; color: var(--dim); }
+.vw-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

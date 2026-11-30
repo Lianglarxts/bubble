@@ -984,6 +984,9 @@ function fillInfo(m, anim) {
   $("#vwIdx").textContent = `${pad(VW.i + 1)} / ${pad(ms.length)} · ${m.type}`;
   const note = m.type === "text" ? "" : m.note;
   $("#vwNote").textContent = note ? `“${note}”` : ""; $("#vwNote").hidden = !note;
+  const cr = $("#vwCredit"), c = m.credit;   // free-licence media: always show who made it
+  if (c && /^https:\/\//.test(c.url || "")) { cr.hidden = false; cr.innerHTML = ""; const a = document.createElement("a"); a.href = c.url; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = `${m.type === "voice" ? "sound" : "photo"}: ${c.by} · ${c.lic} · wikimedia commons`; cr.appendChild(a); } else cr.hidden = true;
   const n = commentsOf(m.id).length;
   $("#vwComBtn").textContent = m.comments === false ? "comments off" : n ? `${n} comment${n > 1 ? "s" : ""} →` : "no comments yet";
   $("#vwForm").hidden = m.comments === false;
