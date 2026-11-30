@@ -181,69 +181,21 @@ tint.on("load", () => {
   tint.addLayer({ id: "reach-line", type: "line", source: "reach", paint: { "line-color": C.reach, "line-opacity": .7, "line-width": 1.2, "line-dasharray": [1, 2.5] } });
   tintReady = true; paintSteps(); syncTint();
 });
-const tuftSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); tuftSvg.id = "walkTufts";
-map.getCanvasContainer().insertBefore(tuftSvg, tintEl.nextSibling);
 const walkTag = document.createElement("div"); walkTag.id = "walkTag"; walkTag.className = "mono";
-map.getCanvasContainer().insertBefore(walkTag, tuftSvg.nextSibling);
-const TUFTS = (() => { let s = 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280; const out = [];
-  for (let i = 0; i < 64; i++) { const a = r() * Math.PI * 2, n = 3 + Math.floor(r() * 4); for (let j = 0; j < n; j++) out.push([a + (r() - .5) * .05, 3 + r() * 6, (r() - .5) * .25]); } return out; })();
+map.getCanvasContainer().insertBefore(walkTag, tintEl.nextSibling);
+/* the colour circle is fixed on screen: the map slides underneath it */
 function syncTint() {
   if (!tintReady) return;
   tint.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() });
-  const p = map.project([S.me.lng, S.me.lat]);
-  const mpp = 40075016.686 * Math.cos(rad(S.me.lat)) / (512 * Math.pow(2, map.getZoom()));
-  const R = WALK / mpp;
-  tintEl.style.clipPath = `circle(${R.toFixed(1)}px at ${p.x.toFixed(1)}px ${p.y.toFixed(1)}px)`;
   const w = map.getCanvas().clientWidth, h = map.getCanvas().clientHeight;
-  tuftSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-  tuftSvg.innerHTML = TUFTS.map(([a, L, sp]) => { const x0 = p.x + Math.cos(a) * R, y0 = p.y + Math.sin(a) * R, x1 = p.x + Math.cos(a + sp * .03) * (R + L), y1 = p.y + Math.sin(a + sp * .03) * (R + L);
-    return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/>`; }).join("");
-  tuftSvg.style.stroke = C.tuft;
-  walkTag.textContent = `your walk · ${Math.round(WALK / 80)} min · ${WALK} m`;
-  walkTag.style.transform = `translate(${p.x.toFixed(0)}px, ${(p.y - R - 10).toFixed(0)}px) translate(-50%, -100%)`;
-  walkTag.style.opacity = R > 40 ? 1 : 0;
+  const cx = w / 2, cy = h * .48, R = Math.min(w * .46, h * .3);
+  tintEl.style.clipPath = `circle(${R.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+  const lat = map.getCenter().lat, mpp = 40075016.686 * Math.cos(rad(lat)) / (512 * Math.pow(2, map.getZoom()));
+  const m = Math.round(R * mpp / 10) * 10;
+  walkTag.textContent = `${m >= 1000 ? (m / 1000).toFixed(1) + " km" : m + " m"} around · ${Math.max(1, Math.round(m / 80))} min walk`;
+  walkTag.style.transform = `translate(${cx.toFixed(0)}px, ${(cy - R - 10).toFixed(0)}px) translate(-50%, -100%)`;
 }
 map.on("move", syncTint); map.on("resize", () => { tint.resize(); syncTint(); });
-/* ---- life: boats drifting along the rivers, now and then a few birds ---- */
-const boats = [];
-(function () {
-  const RV = window.BUBBLE_RIVERS || {};
-  const lines = Object.values(RV).filter(l => l.length > 2);
-  lines.forEach((line, li) => {
-    const seg = []; let tot = 0;
-    for (let i = 1; i < line.length; i++) { const a = { lng: line[i - 1][0], lat: line[i - 1][1] }, b = { lng: line[i][0], lat: line[i][1] }; const d = dist(a, b); seg.push([a, b, tot, d]); tot += d; }
-    const n = tot > 4000 ? 3 : tot > 1500 ? 2 : 1;
-    for (let k = 0; k < n; k++) {
-      const el = document.createElement("div"); el.className = "boat"; el.innerHTML = "<i></i><b></b>";
-      const mk = new maplibregl.Marker({ element: el, anchor: "center", rotationAlignment: "map" }).setLngLat(line[0]).addTo(map);
-      boats.push({ mk, seg, tot, s: (k + .4) / n * tot, v: 4 + ((k + li) % 3) * 1.5 });
-    }
-  });
-  let last = performance.now();
-  const tick = now => {
-    const dt = Math.min(.1, (now - last) / 1000); last = now;
-    if (!document.hidden && !(current() && current().id === "ar")) boats.forEach(b => {
-      b.s = (b.s + b.v * dt * 6) % b.tot;
-      const g = b.seg.find(x => b.s >= x[2] && b.s < x[2] + x[3]) || b.seg[0]; const f = (b.s - g[2]) / (g[3] || 1);
-      const ll = { lng: g[0].lng + (g[1].lng - g[0].lng) * f, lat: g[0].lat + (g[1].lat - g[0].lat) * f };
-      const ang = Math.atan2(-(g[1].lat - g[0].lat), (g[1].lng - g[0].lng) * Math.cos(rad(ll.lat))) * 180 / Math.PI;
-      b.mk.setLngLat([ll.lng, ll.lat]); b.mk.setRotation(ang);
-    });
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-})();
-function flyBirds() {
-  if (document.hidden || current()) { setTimeout(flyBirds, 9000); return; }
-  const f = document.createElement("div"); f.className = "birds";
-  const fromLeft = Math.random() < .5;
-  f.style.top = (18 + Math.random() * 40) + "%"; f.classList.add(fromLeft ? "ltr" : "rtl");
-  f.innerHTML = Array.from({ length: 2 + Math.floor(Math.random() * 3) }, (_, i) =>
-    `<svg viewBox="0 0 10 4" style="left:${i * 12 + Math.random() * 6}px;top:${(i % 2) * 7 + Math.random() * 4}px;animation-delay:${(-Math.random()).toFixed(2)}s"><path d="M0 3C2 0 4 0 5 3C6 0 8 0 10 3"/></svg>`).join("");
-  $("#mapUI").before(f); setTimeout(() => f.remove(), 16000);
-  setTimeout(flyBirds, 22000 + Math.random() * 20000);
-}
-setTimeout(flyBirds, 4000);
 /* ---- light / dark ---- */
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
