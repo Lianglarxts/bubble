@@ -651,44 +651,65 @@ map.on("moveend", onMove);
 $("#dockMain").onclick = () => { if (!selPid) { toggleList(); return; } openPlace(placeById(selPid)); };
 $("#dockChev").onclick = e => { e.stopPropagation(); toggleList(); };
 /* the bottom sheet: search (typing only for now), sort with direction, filters */
-const LS = { sort: "rel", dir: -1, files: 0, dist: "any", filt: false };
+/* the bottom sheet: search (typing only for now), sort with direction, free range filters */
 const SORTS = [["rel", "relevance"], ["upd", "last updated"], ["dist", "distance"], ["files", "files"]];
-const FILES = [[0, "any"], [3, "3+"], [5, "5+"], [10, "10+"]];
-const DISTS = [["any", "any", 0, Infinity], ["500", "< 500 m", 0, 500], ["1k", "500–1000 m", 500, 1000], ["2k", "1–2 km", 1000, 2000], ["far", "2 km +", 2000, Infinity]];
+const LS = { sort: "rel", dir: -1, filt: false, f: [0, Infinity], d: [0, Infinity] };
 const lastUpd = p => Math.max(0, ...matsOf(p).map(m => +dateOf(m) || 0));
+const RG = { fMax: 10, dMax: 3000 };
+function dualHTML(id, label) {
+  return `<div class="ls-fl"><div class="ls-fl-h"><span class="mono">${label}</span><span class="mono ls-val" id="${id}Val"></span></div>
+    <div class="dual" id="${id}"><i class="dual-track"></i><i class="dual-fill"></i><input type="range" class="lo" aria-label="${label} from"><input type="range" class="hi" aria-label="${label} to"></div></div>`;
+}
+function setupDual(id, max, step, key, fmt) {
+  const box = $("#" + id), lo = box.querySelector(".lo"), hi = box.querySelector(".hi");
+  for (const r of [lo, hi]) { r.min = 0; r.max = max; r.step = step; }
+  const sync = () => {
+    let a = +lo.value, b = +hi.value; if (a > b) { if (document.activeElement === lo) lo.value = a = b; else hi.value = b = a; }
+    LS[key] = [a, b >= max ? Infinity : b];
+    box.style.setProperty("--a", (a / max * 100) + "%"); box.style.setProperty("--b", (b / max * 100) + "%");
+    $("#" + id + "Val").textContent = a === 0 && b >= max ? "any" : b >= max ? `${fmt(a)} or more` : a === 0 ? `up to ${fmt(b)}` : `${fmt(a)} – ${fmt(b)}`;
+  };
+  const put = () => { lo.value = LS[key][0]; hi.value = Math.min(max, LS[key][1]); sync(); };
+  lo.oninput = hi.oninput = () => { sync(); renderResults(); };
+  lo.onchange = hi.onchange = () => vib(4);
+  return put;
+}
+let putF, putD;
 function buildSheet() {
   const L = $("#dockList");
+  RG.fMax = Math.max(10, ...places().map(p => matsOf(p).length));
   L.innerHTML = `<label class="search ls-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input type="search" id="lsQ" placeholder="search places, notes, people" autocomplete="off" enterkeyhint="search"></label>
     <div class="ls-row"><div class="ls-sorts" id="lsSorts"></div><button class="ls-chip ls-filt" id="lsFilt"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>filter</button></div>
-    <div class="ls-filters" id="lsFilters"><div class="ls-fl"><span class="mono">files</span><div id="lsFiles"></div></div><div class="ls-fl"><span class="mono">distance from you</span><div id="lsDists"></div></div></div>
+    <div class="ls-filters" id="lsFilters">${dualHTML("lsF", "files")}${dualHTML("lsD", "distance from you")}</div>
     <div class="ls-head mono"><span id="lsCount"></span><button class="mono" id="lsReset">reset</button></div>
     <div class="ls-res" id="lsRes"></div>`;
   for (const ev of ["pointerdown", "mousedown", "touchstart", "click", "keydown"]) L.addEventListener(ev, e => e.stopPropagation());
+  putF = setupDual("lsF", RG.fMax, 1, "f", v => `${v} file${v === 1 ? "" : "s"}`);
+  putD = setupDual("lsD", RG.dMax, 50, "d", v => v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, "") + " km" : v + " m");
   $("#lsFilt").onclick = () => { LS.filt = !LS.filt; vib(6); renderSheet(); };
-  $("#lsReset").onclick = () => { Object.assign(LS, { sort: "rel", dir: -1, files: 0, dist: "any" }); vib(6); renderSheet(); };
+  $("#lsReset").onclick = () => { Object.assign(LS, { sort: "rel", dir: -1, f: [0, Infinity], d: [0, Infinity] }); vib(6); putF(); putD(); renderSheet(); };
 }
 function renderSheet() {
   $("#lsSorts").innerHTML = SORTS.map(([k, t]) => `<button class="ls-chip${LS.sort === k ? " on" : ""}" data-k="${k}">${t}${LS.sort === k ? `<i class="ls-ar">${LS.dir < 0 ? "↓" : "↑"}</i>` : ""}</button>`).join("");
   $$("#lsSorts button").forEach(b => b.onclick = () => { if (LS.sort === b.dataset.k) LS.dir = -LS.dir; else { LS.sort = b.dataset.k; LS.dir = b.dataset.k === "dist" ? 1 : -1; } vib(6); renderSheet(); });
-  $("#lsFiles").innerHTML = FILES.map(([v, t]) => `<button class="ls-chip sm${LS.files === v ? " on" : ""}" data-v="${v}">${t}</button>`).join("");
-  $$("#lsFiles button").forEach(b => b.onclick = () => { LS.files = +b.dataset.v; vib(6); renderSheet(); });
-  $("#lsDists").innerHTML = DISTS.map(([k, t]) => `<button class="ls-chip sm${LS.dist === k ? " on" : ""}" data-k="${k}">${t}</button>`).join("");
-  $$("#lsDists button").forEach(b => b.onclick = () => { LS.dist = b.dataset.k; vib(6); renderSheet(); });
-  $("#lsFilters").classList.toggle("open", LS.filt); $("#lsFilt").classList.toggle("on", LS.filt || LS.files > 0 || LS.dist !== "any");
-  const [, , dmin, dmax] = DISTS.find(x => x[0] === LS.dist);
+  $("#lsFilters").classList.toggle("open", LS.filt);
+  putF(); putD(); renderResults();
+}
+function renderResults() {
+  const filtered = LS.f[0] > 0 || LS.f[1] < Infinity || LS.d[0] > 0 || LS.d[1] < Infinity;
+  $("#lsFilt").classList.toggle("on", LS.filt || filtered);
   let rows = places().map(p => { const d = dist(S.me, p), n = matsOf(p).length; return { p, d, n, u: lastUpd(p), r: n / (1 + d / 400) + (d <= REACH ? 5 : 0) }; })
-    .filter(x => x.n >= LS.files && x.d >= dmin && x.d < dmax);
+    .filter(x => x.n >= LS.f[0] && x.n <= LS.f[1] && x.d >= LS.d[0] && x.d <= LS.d[1]);
   const key = { rel: "r", upd: "u", dist: "d", files: "n" }[LS.sort];
   rows.sort((a, b) => (a[key] - b[key]) * LS.dir || a.d - b.d);
   $("#lsCount").textContent = `${rows.length} ${rows.length === 1 ? "pin" : "pins"} · ${SORTS.find(x => x[0] === LS.sort)[1]} ${LS.dir < 0 ? "↓ most first" : "↑ least first"}`;
-  $("#lsReset").hidden = LS.sort === "rel" && LS.dir === -1 && !LS.files && LS.dist === "any";
-  const R = $("#lsRes"); R.innerHTML = rows.length ? "" : `<p class="mono soft ls-empty">nothing matches · try a wider filter</p>`;
+  $("#lsReset").hidden = LS.sort === "rel" && LS.dir === -1 && !filtered;
+  const R = $("#lsRes"); R.innerHTML = rows.length ? "" : `<p class="mono soft ls-empty">nothing matches · try a wider range</p>`;
   rows.forEach(({ p, d, n, u }, i) => {
     const ms = matsOf(p), m = ms.find(x => x.type === "photo") || ms[0], near = d <= REACH;
     const b = document.createElement("button"); if (p.id === selPid) b.className = "cur";
     const when = u ? (() => { const t = new Date(u); return `${MONTHS_L[t.getMonth()].slice(0, 3)} ${t.getDate()}`; })() : "—";
     b.innerHTML = `${m ? stampHTML(m, { size: "xs", sealed: !near }) : blankStamp("+")}<span class="n">${esc(p.name)}<span class="mono soft ls-meta">${n} ${n === 1 ? "file" : "files"} · ${when}</span></span><span class="mono soft">${near ? "open ●" : fmtD(d)}</span>`;
-    b.style.transitionDelay = (40 + Math.min(i, 10) * 30) + "ms";
     b.onclick = () => { toggleList(false); select(p.id, true); };
     R.appendChild(b);
   });

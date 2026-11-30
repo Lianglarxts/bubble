@@ -705,7 +705,7 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 .ls-chip .ls-ar { font-style: normal; font-size: 12px; }
 .ls-filt svg { width: 14px; height: 14px; }
 .ls-filters { max-height: 0; overflow: hidden; transition: max-height .35s var(--ease); padding: 0 14px; }
-.ls-filters.open { max-height: 160px; }
+.ls-filters.open { max-height: 200px; }
 .ls-fl { padding-top: 10px; }
 .ls-fl .mono { display: block; color: var(--pill-soft); margin-bottom: 6px; }
 .ls-fl > div { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -717,3 +717,18 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 
 /* ---------- AR at the top of an open pin ---------- */
 .round.ar-top { font: 600 12.5px "Geist", system-ui, sans-serif; letter-spacing: .04em; background: var(--accent); color: var(--bg); }
+
+/* free range sliders (two handles) */
+.ls-fl-h { display: flex; justify-content: space-between; }
+.ls-fl-h .mono { margin-bottom: 4px; }
+.ls-val { color: var(--pill-ink) !important; }
+.dual { position: relative; height: 30px; --a: 0%; --b: 100%; }
+.dual-track, .dual-fill { position: absolute; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; }
+.dual-track { left: 0; right: 0; background: color-mix(in srgb, var(--pill-ink) 18%, transparent); }
+.dual-fill { left: var(--a); right: calc(100% - var(--b)); background: var(--pill-ink); }
+.dual input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.dual input::-webkit-slider-runnable-track { background: none; border: 0; height: 30px; }
+.dual input::-moz-range-track { background: none; border: 0; }
+.dual input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 22px; height: 22px; margin-top: 4px; border-radius: 50%; background: var(--pill-ink); border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: grab; }
+.dual input::-moz-range-thumb { pointer-events: auto; width: 22px; height: 22px; border-radius: 50%; background: var(--pill-ink); border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: grab; }
+.dual input:active::-webkit-slider-thumb { transform: scale(1.12); cursor: grabbing; }
