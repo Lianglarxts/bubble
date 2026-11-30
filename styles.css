@@ -512,3 +512,26 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 .mock-side .qr img, .mock-side .qr canvas { width: 112px !important; height: 112px !important; display: block; }
 .mock-side p { margin: 0 0 10px; }
 @media (max-width: 1000px) { .mock-side { display: none; } }
+
+/* ---------- walking bubble map: colour only inside your walk ---------- */
+#mapTint { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+#mapTint .maplibregl-canvas { outline: none; }
+#walkTufts { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; stroke-width: 1; stroke-linecap: round; fill: none; }
+#walkTag { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: 10px; letter-spacing: .04em;
+  padding: 3px 9px; border-radius: 20px; background: var(--bg); color: var(--ink); border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  transition: opacity .3s; }
+.boat { width: 22px; height: 6px; pointer-events: none; position: relative; }
+.boat i { position: absolute; left: 0; top: 2.5px; width: 12px; height: 0; border-top: 1px dashed color-mix(in srgb, var(--boat, #fff) 75%, transparent); }
+.boat b { position: absolute; left: 12px; top: 1px; width: 9px; height: 4px; border-radius: 2px; background: var(--boat, #fff); }
+:root { --boat: #ECE7DC; --bird: #B9B6AE; }
+:root[data-theme="light"] { --boat: #FFFFFF; --bird: #4B4B50; }
+.birds { position: absolute; left: 0; width: 60px; height: 20px; pointer-events: none; z-index: 3; }
+.birds.ltr { animation: birdsL 15s linear forwards; }
+.birds.rtl { animation: birdsR 15s linear forwards; }
+.birds svg { position: absolute; width: 11px; height: 5px; overflow: visible; fill: none; stroke: var(--bird); stroke-width: 1.1; stroke-linecap: round;
+  animation: flap .55s ease-in-out infinite alternate; transform-origin: 50% 70%; }
+.birds.rtl svg { scale: -1 1; }
+@keyframes birdsL { from { left: -80px; transform: translateY(0); } to { left: calc(100% + 40px); transform: translateY(-40px); } }
+@keyframes birdsR { from { left: calc(100% + 40px); transform: translateY(0); } to { left: -80px; transform: translateY(-40px); } }
+@keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-.6); } }
+@media (prefers-reduced-motion: reduce) { .birds { display: none; } }

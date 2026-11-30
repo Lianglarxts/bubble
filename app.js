@@ -110,34 +110,49 @@ const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfre
 map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
 const mapEl = $("#map");
+/* Two palettes per theme: OUT = thin linework everywhere, IN = flat colour blocks shown only inside your walking bubble */
 const PAL = {
-  dark:  { land: "#0D0D0F", landuse: "#101012", green: "#111613", wood: "#121814", water: "#141C26", road: "#232327", minor: "#1A1A1D", building: "#151518", reach: "#ECE7DC" },
-  light: { land: "#EFEBE3", landuse: "#EAE6DC", green: "#DCE2D0", wood: "#D5DDC7", water: "#C9D7E6", road: "#FFFFFF", minor: "#F8F6F1", building: "#E2DDD2", reach: "#151515" } };
+  dark:  { out: { land: "#0A0A0B", landuse: "#0A0A0B", green: "#0C0E0D", wood: "#0C0E0D", water: "#1B3350", road: "#34343A", minor: "#202024", building: "#0A0A0B" },
+           in:  { land: "#16231F", landuse: "#1F3A37", green: "#24392B", wood: "#2A4231", water: "#1F3D60", road: "#0A0A0B", minor: "#0A0A0B", building: "#2C5E54" },
+           steps: ["#244842", "#2C5E54", "#3A796C"], reach: "#ECE7DC", tuft: "#55555C" },
+  light: { out: { land: "#F1EEE7", landuse: "#F1EEE7", green: "#ECEAE0", wood: "#ECEAE0", water: "#9FBBDD", road: "#BDB9B0", minor: "#D8D4CB", building: "#F1EEE7" },
+           in:  { land: "#DCE8DC", landuse: "#BFD8C2", green: "#CFD59F", wood: "#B9C78E", water: "#9FBBDD", road: "#FFFFFF", minor: "#FFFFFF", building: "#7CB7A8" },
+           steps: ["#A0CBBB", "#7CB7A8", "#549C92"], reach: "#151515", tuft: "#9A968E" } };
 let theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
 let C = PAL[theme];
-function restyle() {
-  for (const l of map.getStyle().layers) {
+const WALK = 600; // metres: the coloured bubble around you
+function restyleMap(m, P, inside) {
+  for (const l of m.getStyle().layers) {
     const id = l.id, sl = l["source-layer"] || "";
+    if (id.startsWith("bb-") || id.startsWith("reach")) continue;
     try {
-      if (l.type === "symbol" || l.type === "fill-extrusion" || sl === "boundary" || sl === "aeroway") { map.setLayoutProperty(id, "visibility", "none"); continue; }
-      if (l.type === "background") map.setPaintProperty(id, "background-color", C.land);
+      if (l.type === "symbol" || l.type === "fill-extrusion" || sl === "boundary" || sl === "aeroway") { m.setLayoutProperty(id, "visibility", "none"); continue; }
+      if (l.type === "background") m.setPaintProperty(id, "background-color", P.land);
       if (l.type === "fill") {
-        let c = C.landuse;
-        if (sl === "water") c = C.water;
-        else if (sl === "park" || /park|grass|meadow|garden|scrub|cemetery|pitch|golf/.test(id)) c = C.green;
-        else if (/wood|forest/.test(id) || sl === "landcover") c = C.wood;
-        else if (sl === "building") c = C.building;
-        map.setPaintProperty(id, "fill-color", c); map.setPaintProperty(id, "fill-outline-color", c);
-        if (sl === "building") map.setPaintProperty(id, "fill-opacity", .9);
+        let c = P.landuse;
+        if (sl === "water") c = P.water;
+        else if (sl === "park" || /park|grass|meadow|garden|scrub|cemetery|pitch|golf/.test(id)) c = P.green;
+        else if (/wood|forest/.test(id) || sl === "landcover") c = P.wood;
+        else if (sl === "building") c = P.building;
+        m.setPaintProperty(id, "fill-color", c); m.setPaintProperty(id, "fill-outline-color", c); m.setPaintProperty(id, "fill-opacity", 1);
       }
       if (l.type === "line") {
-        if (sl === "waterway") map.setPaintProperty(id, "line-color", C.water);
-        else if (sl === "transportation") { if (/casing|outline/.test(id)) map.setLayoutProperty(id, "visibility", "none"); else map.setPaintProperty(id, "line-color", /minor|service|path|track/.test(id) ? C.minor : C.road); }
-        else map.setLayoutProperty(id, "visibility", "none");
+        if (sl === "waterway") m.setPaintProperty(id, "line-color", P.water);
+        else if (sl === "transportation") {
+          if (/casing|outline/.test(id)) { m.setLayoutProperty(id, "visibility", "none"); continue; }
+          const minor = /minor|service|path|track|pedestrian/.test(id);
+          m.setPaintProperty(id, "line-color", minor ? P.minor : P.road);
+          m.setPaintProperty(id, "line-width", inside
+            ? ["interpolate", ["exponential", 1.5], ["zoom"], 12, minor ? .5 : 1.2, 15, minor ? 1.6 : 3.6, 18, minor ? 5 : 11]
+            : ["interpolate", ["exponential", 1.5], ["zoom"], 12, minor ? .3 : .6, 15, minor ? .6 : 1.3, 18, minor ? 1.4 : 3]);
+        }
+        else m.setLayoutProperty(id, "visibility", "none");
       }
     } catch (e) {}
   }
 }
+let tintReady = false;
+function restyle() { restyleMap(map, C.out, false); if (tintReady) { restyleMap(tint, C.in, true); paintSteps(); } }
 const circleGeo = (c, r) => { const pts = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; pts.push([c.lng + r / (111320 * Math.cos(rad(c.lat))) * Math.cos(a), c.lat + r / 110540 * Math.sin(a)]); } return { type: "Feature", geometry: { type: "Polygon", coordinates: [pts] } }; };
 let mapReady = false;
 map.on("load", () => {
@@ -147,6 +162,88 @@ map.on("load", () => {
   map.addLayer({ id: "reach-line", type: "line", source: "reach", paint: { "line-color": C.reach, "line-opacity": .45, "line-width": 1, "line-dasharray": [1, 3] } });
   mapReady = true;
 });
+/* ---- walking bubble: a second, non-interactive map in flat colour, clipped to a circle around you ---- */
+const tintEl = document.createElement("div"); tintEl.id = "mapTint";
+map.getCanvasContainer().insertBefore(tintEl, map.getCanvas().nextSibling);
+const tint = new maplibregl.Map({ container: tintEl, style: "https://tiles.openfreemap.org/styles/positron", center: [S.me.lng, S.me.lat], zoom: 15,
+  interactive: false, attributionControl: false, fadeDuration: 0 });
+const stepGeo = () => ({ type: "FeatureCollection", features: places().flatMap(p => { const n = matsOf(p).length; if (!n) return [];
+  const R = 45 + n * 14; return [0, 1, 2].filter(k => k < Math.min(3, Math.ceil(n / 2))).map(k => ({ ...circleGeo(p, R * (1 - k * .3)), properties: { k } })); }) });
+function paintSteps() { try { tint.setPaintProperty("bb-steps", "fill-color", ["match", ["get", "k"], 0, C.steps[0], 1, C.steps[1], C.steps[2]]); } catch (e) {} }
+function refreshSteps() { const src = tintReady && tint.getSource("bb-steps"); if (src) src.setData(stepGeo()); }
+tint.on("load", () => {
+  restyleMap(tint, C.in, true);
+  const firstRoad = tint.getStyle().layers.find(l => l["source-layer"] === "transportation");
+  tint.addSource("bb-steps", { type: "geojson", data: stepGeo() });
+  tint.addLayer({ id: "bb-steps", type: "fill", source: "bb-steps", paint: { "fill-color": C.steps[0] } }, firstRoad && firstRoad.id);
+  tint.addSource("reach", { type: "geojson", data: circleGeo(S.me, REACH) });
+  tint.addLayer({ id: "reach-fill", type: "fill", source: "reach", paint: { "fill-color": C.reach, "fill-opacity": .08 } });
+  tint.addLayer({ id: "reach-line", type: "line", source: "reach", paint: { "line-color": C.reach, "line-opacity": .7, "line-width": 1.2, "line-dasharray": [1, 2.5] } });
+  tintReady = true; paintSteps(); syncTint();
+});
+const tuftSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); tuftSvg.id = "walkTufts";
+map.getCanvasContainer().insertBefore(tuftSvg, tintEl.nextSibling);
+const walkTag = document.createElement("div"); walkTag.id = "walkTag"; walkTag.className = "mono";
+map.getCanvasContainer().insertBefore(walkTag, tuftSvg.nextSibling);
+const TUFTS = (() => { let s = 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280; const out = [];
+  for (let i = 0; i < 64; i++) { const a = r() * Math.PI * 2, n = 3 + Math.floor(r() * 4); for (let j = 0; j < n; j++) out.push([a + (r() - .5) * .05, 3 + r() * 6, (r() - .5) * .25]); } return out; })();
+function syncTint() {
+  if (!tintReady) return;
+  tint.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() });
+  const p = map.project([S.me.lng, S.me.lat]);
+  const mpp = 40075016.686 * Math.cos(rad(S.me.lat)) / (512 * Math.pow(2, map.getZoom()));
+  const R = WALK / mpp;
+  tintEl.style.clipPath = `circle(${R.toFixed(1)}px at ${p.x.toFixed(1)}px ${p.y.toFixed(1)}px)`;
+  const w = map.getCanvas().clientWidth, h = map.getCanvas().clientHeight;
+  tuftSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  tuftSvg.innerHTML = TUFTS.map(([a, L, sp]) => { const x0 = p.x + Math.cos(a) * R, y0 = p.y + Math.sin(a) * R, x1 = p.x + Math.cos(a + sp * .03) * (R + L), y1 = p.y + Math.sin(a + sp * .03) * (R + L);
+    return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/>`; }).join("");
+  tuftSvg.style.stroke = C.tuft;
+  walkTag.textContent = `your walk · ${Math.round(WALK / 80)} min · ${WALK} m`;
+  walkTag.style.transform = `translate(${p.x.toFixed(0)}px, ${(p.y - R - 10).toFixed(0)}px) translate(-50%, -100%)`;
+  walkTag.style.opacity = R > 40 ? 1 : 0;
+}
+map.on("move", syncTint); map.on("resize", () => { tint.resize(); syncTint(); });
+/* ---- life: boats drifting along the rivers, now and then a few birds ---- */
+const boats = [];
+(function () {
+  const RV = window.BUBBLE_RIVERS || {};
+  const lines = Object.values(RV).filter(l => l.length > 2);
+  lines.forEach((line, li) => {
+    const seg = []; let tot = 0;
+    for (let i = 1; i < line.length; i++) { const a = { lng: line[i - 1][0], lat: line[i - 1][1] }, b = { lng: line[i][0], lat: line[i][1] }; const d = dist(a, b); seg.push([a, b, tot, d]); tot += d; }
+    const n = tot > 4000 ? 3 : tot > 1500 ? 2 : 1;
+    for (let k = 0; k < n; k++) {
+      const el = document.createElement("div"); el.className = "boat"; el.innerHTML = "<i></i><b></b>";
+      const mk = new maplibregl.Marker({ element: el, anchor: "center", rotationAlignment: "map" }).setLngLat(line[0]).addTo(map);
+      boats.push({ mk, seg, tot, s: (k + .4) / n * tot, v: 4 + ((k + li) % 3) * 1.5 });
+    }
+  });
+  let last = performance.now();
+  const tick = now => {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (!document.hidden && !(current() && current().id === "ar")) boats.forEach(b => {
+      b.s = (b.s + b.v * dt * 6) % b.tot;
+      const g = b.seg.find(x => b.s >= x[2] && b.s < x[2] + x[3]) || b.seg[0]; const f = (b.s - g[2]) / (g[3] || 1);
+      const ll = { lng: g[0].lng + (g[1].lng - g[0].lng) * f, lat: g[0].lat + (g[1].lat - g[0].lat) * f };
+      const ang = Math.atan2(-(g[1].lat - g[0].lat), (g[1].lng - g[0].lng) * Math.cos(rad(ll.lat))) * 180 / Math.PI;
+      b.mk.setLngLat([ll.lng, ll.lat]); b.mk.setRotation(ang);
+    });
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
+function flyBirds() {
+  if (document.hidden || current()) { setTimeout(flyBirds, 9000); return; }
+  const f = document.createElement("div"); f.className = "birds";
+  const fromLeft = Math.random() < .5;
+  f.style.top = (18 + Math.random() * 40) + "%"; f.classList.add(fromLeft ? "ltr" : "rtl");
+  f.innerHTML = Array.from({ length: 2 + Math.floor(Math.random() * 3) }, (_, i) =>
+    `<svg viewBox="0 0 10 4" style="left:${i * 12 + Math.random() * 6}px;top:${(i % 2) * 7 + Math.random() * 4}px;animation-delay:${(-Math.random()).toFixed(2)}s"><path d="M0 3C2 0 4 0 5 3C6 0 8 0 10 3"/></svg>`).join("");
+  $("#mapUI").before(f); setTimeout(() => f.remove(), 16000);
+  setTimeout(flyBirds, 22000 + Math.random() * 20000);
+}
+setTimeout(flyBirds, 4000);
 /* ---- light / dark ---- */
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
@@ -155,7 +252,7 @@ function applyTheme(t) {
   theme = t; C = PAL[t]; document.documentElement.dataset.theme = t;
   try { localStorage.setItem("bubble.theme", t); } catch (e) {}
   const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.content = t === "dark" ? "#0A0A0B" : "#F1EEE7";
-  if (mapReady) { restyle(); try { map.setPaintProperty("reach-fill", "fill-color", C.reach); map.setPaintProperty("reach-line", "line-color", C.reach); } catch (e) {} }
+  if (mapReady) { restyle(); syncTint(); for (const m of [map, tint]) try { m.setPaintProperty("reach-fill", "fill-color", C.reach); m.setPaintProperty("reach-line", "line-color", C.reach); } catch (e) {} }
   themeIcon();
 }
 $("#themeBtn").onclick = e => {
@@ -169,7 +266,7 @@ $("#themeBtn").onclick = e => {
   } else applyTheme(next);
 };
 themeIcon();
-const reach = { setLatLng: ll => { const s = map.getSource && map.getSource("reach"); if (s) s.setData(circleGeo(ll, REACH)); } };
+const reach = { setLatLng: ll => { for (const m of [map, tint]) { const s = m.getSource && m.getSource("reach"); if (s) s.setData(circleGeo(ll, REACH)); } } };
 
 const avEl = document.createElement("div"); avEl.className = "me"; avEl.style.zIndex = "10";
 const meMarker = new maplibregl.Marker({ element: avEl, draggable: true, anchor: "center" }).setLngLat([S.me.lng, S.me.lat]).addTo(map);
@@ -249,7 +346,7 @@ function toggleList(force) {
 
 function setMe(ll, persist = true, pan = false) {
   S.me = { lat: ll.lat, lng: ll.lng };
-  meMarker.setLngLat([ll.lng, ll.lat]); reach.setLatLng(ll);
+  meMarker.setLngLat([ll.lng, ll.lat]); reach.setLatLng(ll); syncTint();
   if (pan) map.panTo([ll.lng, ll.lat]);
   refresh();
   if (persist) save();
