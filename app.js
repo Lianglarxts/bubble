@@ -969,5 +969,5 @@ selPid = nearestPlace().id;
 refresh();
 if (S.mode === "gps") startGPS();
 window.addEventListener("resize", () => map.resize());
-window.__bubble = { go, S, openViewer, select, map };
+window.__bubble = { go, S, openViewer, select, map, tint, syncTint };
 })();
