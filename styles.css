@@ -682,3 +682,38 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 .viewfinder .vf-t { font: 600 15px "Geist", system-ui, sans-serif; letter-spacing: .04em; color: var(--ink); }
 .viewfinder.live .vf-t { color: var(--accent); }
 #intro .splash.gone { transition: opacity .55s var(--ease); }
+
+/* ---------- search bars ---------- */
+.search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 20px; cursor: text; }
+.search svg { width: 16px; height: 16px; flex: none; opacity: .7; }
+.search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: inherit; font: 400 14.5px "Geist", system-ui, sans-serif; -webkit-appearance: none; appearance: none; }
+.search input::placeholder { color: currentColor; opacity: .5; }
+.search input::-webkit-search-cancel-button { filter: grayscale(1); opacity: .6; }
+.me-search { margin: 2px 16px 10px; background: var(--glass); color: var(--ink); }
+
+/* ---------- bottom sheet: search, sort, filter ---------- */
+.pill.open .pill-list { max-height: min(62vh, 560px); }
+#dockList { padding-top: 12px; }
+.ls-search { margin: 0 14px 10px; background: color-mix(in srgb, var(--pill-ink) 10%, transparent); color: var(--pill-ink); }
+.ls-row { display: flex; gap: 6px; padding: 0 14px; align-items: center; }
+.ls-sorts { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+.ls-sorts::-webkit-scrollbar { display: none; }
+.pill-list button.ls-chip { width: auto; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 11px; border-radius: 15px; opacity: 1; transform: none;
+  font: 500 12px "Geist", system-ui, sans-serif; color: var(--pill-ink); background: color-mix(in srgb, var(--pill-ink) 8%, transparent); white-space: nowrap; }
+.pill-list button.ls-chip.on { background: var(--pill-ink); color: #1C1C1E; }
+.pill-list button.ls-chip.sm { height: 26px; padding: 0 10px; font-size: 11.5px; }
+.ls-chip .ls-ar { font-style: normal; font-size: 12px; }
+.ls-filt svg { width: 14px; height: 14px; }
+.ls-filters { max-height: 0; overflow: hidden; transition: max-height .35s var(--ease); padding: 0 14px; }
+.ls-filters.open { max-height: 160px; }
+.ls-fl { padding-top: 10px; }
+.ls-fl .mono { display: block; color: var(--pill-soft); margin-bottom: 6px; }
+.ls-fl > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.ls-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px 4px; color: var(--pill-soft); }
+.pill-list button#lsReset { width: auto; padding: 0; opacity: 1; transform: none; color: var(--pill-ink); text-decoration: underline; text-underline-offset: 3px; }
+.ls-res button .n { display: flex; flex-direction: column; gap: 1px; }
+.ls-meta { font-size: 9.5px; }
+.ls-empty { padding: 18px; text-align: center; }
+
+/* ---------- AR at the top of an open pin ---------- */
+.round.ar-top { font: 600 12.5px "Geist", system-ui, sans-serif; letter-spacing: .04em; background: var(--accent); color: var(--bg); }

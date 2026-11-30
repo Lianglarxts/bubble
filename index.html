@@ -15,7 +15,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css">
-<link rel="stylesheet" href="styles.css?v=35">
+<link rel="stylesheet" href="styles.css?v=36">
 </head>
 <body>
 <div id="app">
@@ -70,7 +70,6 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
         </button>
         <button class="pill-chev" id="dockChev" aria-label="more pins">⌃</button>
       </div>
-      <button class="viewfinder" id="dockAr" aria-label="open ar view"><span class="vf-t">AR</span></button>
     </div>
   </section>
 
@@ -100,7 +99,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 
   <!-- PLACE (open + locked) -->
   <section id="place" class="screen" hidden>
-    <header class="topbar sticky"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><span class="tag mono" id="plTag"></span><span class="spacer"></span><button class="round me-btn" data-go="me" aria-label="my page"><span class="me-dot"></span></button></header>
+    <header class="topbar sticky"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><span class="tag mono" id="plTag"></span><span class="spacer"></span><button class="round ar-top" id="plArTop" aria-label="open ar view" hidden>AR</button><button class="round me-btn" data-go="me" aria-label="my page"><span class="me-dot"></span></button></header>
     <div class="hero">
       <div class="cascade" id="plCascade"></div>
       <div class="hero-title"><span class="mono soft" id="plNo"></span><h1 class="h1" id="plName"></h1></div>
@@ -111,7 +110,6 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
     <div class="endspace"></div>
     <div class="dock in-screen">
       <button class="pill solo" id="plAction"><span class="pill-txt"><span class="pill-t" id="plActT"></span><span class="pill-s" id="plActS"></span></span><span class="pill-icon" id="plActI">+</span></button>
-      <button class="viewfinder" id="plAr2" aria-label="open ar view"><span class="vf-t">AR</span></button>
     </div>
   </section>
 
@@ -212,6 +210,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
   <!-- ME (calendar) -->
   <section id="me" class="screen" hidden>
     <header class="topbar sticky"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><button class="tag mono" id="meName"></button><input id="meNameInput" class="tag mono" hidden maxlength="20"><span class="spacer"></span><button class="round view-tog" id="meView" aria-label="switch gallery or calendar"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="15" height="14" rx="2"/><path d="M2.5 8h15M6.5 1.8v3.4M13.5 1.8v3.4"/></svg></button></header>
+    <label class="search me-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input type="search" id="meSearch" placeholder="search your archive" autocomplete="off" enterkeyhint="search"></label>
     <div class="me-stats"><span class="mono soft" id="meStats"></span></div>
     <div id="meGal" class="gal"></div>
     <div id="meCalWrap" hidden>
@@ -228,7 +227,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
   <div id="ripple"></div>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="data.js?v=35"></script>
-<script src="app.js?v=35"></script>
+<script src="data.js?v=36"></script>
+<script src="app.js?v=36"></script>
 </body>
 </html>
