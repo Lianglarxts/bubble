@@ -719,6 +719,7 @@ function toggleList(force) {
   if (open) { if (!$("#lsRes")) buildSheet(); renderSheet(); }
   pill.classList.toggle("open", open);
   try { updLocate(); } catch (e) {}
+  setTimeout(() => { try { updLocate(); } catch (e) {} }, 500);   // again once the sheet has finished moving
 }
 
 function setMe(ll, persist = true, pan = false) {
