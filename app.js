@@ -279,7 +279,7 @@ function resetFx() {
 }
 function fxCol() { return theme === "dark"
   ? { rain: "rgba(200,216,236,.40)", ring: "rgba(200,216,236,.50)", snow: "rgba(255,255,255,.88)", snowEdge: null, cloud: "rgba(0,0,0,.24)", fog: "rgba(236,231,220,.075)", bird: "#ECE7DC", shadow: "rgba(0,0,0,.38)", flash: "255,255,255" }
-  : { rain: "rgba(48,80,124,.36)", ring: "rgba(48,80,124,.42)", snow: "#FFFFFF", snowEdge: "rgba(0,0,0,.14)", cloud: "rgba(28,46,58,.09)", fog: "rgba(255,255,255,.42)", bird: "#1A1A1A", shadow: "rgba(0,0,0,.14)", flash: "255,255,255" }; }
+  : { rain: "rgba(48,80,124,.36)", ring: "rgba(48,80,124,.42)", snow: "#FFFFFF", snowEdge: "rgba(0,0,0,.14)", cloud: "rgba(28,46,58,.065)", fog: "rgba(255,255,255,.42)", bird: "#1A1A1A", shadow: "rgba(0,0,0,.14)", flash: "255,255,255" }; }
 function placeFx() {
   const { w, h, cx, cy, R } = circleBox(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(w * dpr), H = Math.round(h * dpr);
   if (fxEl.width !== W || fxEl.height !== H) { fxEl.width = W; fxEl.height = H; }
@@ -1245,5 +1245,5 @@ selPid = null; appEl.classList.toggle("orig", !!S.orig);
 refresh();
 if (S.mode === "gps") startGPS();
 window.addEventListener("resize", () => map.resize());
-window.__bubble = { go, S, openViewer, select, map, tint, syncTint };
+window.__bubble = { go, S, openViewer, select, map, tint, syncTint, fxState: () => ({ FXP, WX }) };
 })();
