@@ -15,7 +15,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css">
-<link rel="stylesheet" href="styles.css?v=32">
+<link rel="stylesheet" href="styles.css?v=33">
 </head>
 <body>
 <div id="app">
@@ -29,7 +29,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
       <button class="intro-skip mono" id="skipSplash">skip</button>
     </section>
     <section class="signin" id="signin" hidden>
-      <div class="si-brand" id="siBrand"><span class="si-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 0H24V24H0Z M12 2.88A9.12 9.12 0 1 0 12 21.12A9.12 9.12 0 1 0 12 2.88Z"/></svg></span><span class="si-name">Bubbles</span></div>
+      <div class="si-brand" id="siBrand"><span class="si-lock" role="img" aria-label="Bubbles"></span></div>
       <div class="si-body">
         <p class="si-line">Take your block<br>for a walk.</p>
         <p class="mono soft">a map of things people left behind · walk within 50 m to open them</p>
@@ -70,7 +70,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
         </button>
         <button class="pill-chev" id="dockChev" aria-label="more pins">⌃</button>
       </div>
-      <button class="viewfinder" id="dockAr" aria-label="ar"><i></i></button>
+      <button class="viewfinder" id="dockAr" aria-label="open ar view"><span class="vf-t">AR</span></button>
     </div>
   </section>
 
@@ -100,7 +100,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 
   <!-- PLACE (open + locked) -->
   <section id="place" class="screen" hidden>
-    <header class="topbar sticky"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><span class="tag mono" id="plTag"></span><span class="spacer"></span><button class="round" id="plAr" aria-label="ar">◎</button></header>
+    <header class="topbar sticky"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><span class="tag mono" id="plTag"></span><span class="spacer"></span><button class="round me-btn" data-go="me" aria-label="my page"><span class="me-dot"></span></button></header>
     <div class="hero">
       <div class="cascade" id="plCascade"></div>
       <div class="hero-title"><span class="mono soft" id="plNo"></span><h1 class="h1" id="plName"></h1></div>
@@ -228,7 +228,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
   <div id="ripple"></div>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="data.js?v=32"></script>
-<script src="app.js?v=32"></script>
+<script src="data.js?v=33"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>

@@ -853,7 +853,7 @@ views.place = ({ pid }) => {
       setTimeout(() => walkTo(p, () => { toast(`${p.name} opened ●`); vib([20, 40, 20]); go("place", { pid: p.id }); }), 550);
     };
   }
-  $("#plAr").onclick = $("#plAr2").onclick = () => openAR(p);
+  $("#plAr2").onclick = () => openAR(p);
   $("#plAr2").classList.toggle("live", near);
 };
 function setShapeBtn() { const b = $("#plShape"); if (b) b.innerHTML = S.orig ? "<i class=\"sq\"></i>original" : "<i></i>bubbles"; appEl.classList.toggle("orig", !!S.orig); }
@@ -1374,21 +1374,20 @@ function runIntro() {
   el.dataset.t = t; vid.src = `assets/intro-${t}.mp4?v=27`; end.src = `assets/intro-${t}-end.jpg?v=27`;
   el.appendChild(skip);                                                 // skip stays tappable through the hold
   let held = false, risen = false, timer = 0;
-  function placeBrand() {                                               // a crisp vector logo exactly where the video's logo is
+  function placeBrand() {                                               // the lockup sits exactly on the video's logo, still invisible
     const r = el.getBoundingClientRect(), W = r.width, H = r.height, k = Math.max(W / 540, H / 940);
     const ox = (W - 540 * k) / 2, oy = (H - 940 * k) / 2, b = $("#siBrand").style;
-    b.setProperty("--cx", `${ox + 271 * k}px`); b.setProperty("--top", `${oy + 372 * k}px`); b.setProperty("--sz", `${160 * k}px`);
-    b.setProperty("--fs", `${23 * k}px`); b.setProperty("--gap", `${12 * k}px`);
+    b.setProperty("--cx", `${ox + 270.75 * k}px`); b.setProperty("--top", `${oy + 371.5 * k}px`); b.setProperty("--sz", `${162 * k}px`);
     si.hidden = false;
-    // where it rises to: centred left-right, a little above the middle of the space above the slogan, never touching it
     const body = $(".si-body"), bt = body.getBoundingClientRect().top - r.top - 18;
-    const sz = Math.max(64, Math.min(128, bt - 170)), bh = sz + 14 + 18;
+    const sz = Math.max(64, Math.min(128, (bt - 120) / 1.274 * .62)), bh = sz * 1.274;
     b.setProperty("--upsz", `${sz}px`); b.setProperty("--uptop", `${Math.max(64, 56 + (bt - 56 - bh) * .46)}px`);
   }
-  const showHold = () => { placeBrand(); requestAnimationFrame(() => $("#splash").classList.add("gone")); };
-  const hold = () => { if (held) return; held = true; clearTimeout(timer); showHold(); timer = setTimeout(rise, 2000); };   // freeze on the logo ~2 s
-  function rise() { if (risen) return; risen = true; clearTimeout(timer); held = true; try { vid.pause(); } catch (e) {}
-    if (si.hidden) showHold(); el.classList.add("risen"); setTimeout(() => si.classList.add("up"), 60); }
+  // hold on the video's own last frame (no swap), then the logo lifts off and the video fades under it while it moves
+  const hold = () => { if (held) return; held = true; clearTimeout(timer); placeBrand(); timer = setTimeout(rise, 2000); };   // ~2 s on the logo
+  function rise() { if (risen) return; risen = true; clearTimeout(timer); held = true;
+    if (si.hidden) placeBrand(); void si.offsetWidth;
+    el.classList.add("risen"); si.classList.add("up"); $("#splash").classList.add("gone"); }
   vid.addEventListener("ended", hold);
   vid.play().catch(() => { end.hidden = false; hold(); });             // autoplay refused (low-power mode): show the last frame instead
   setTimeout(() => { if (!held && vid.currentTime === 0) { end.hidden = false; hold(); } }, 4500);
