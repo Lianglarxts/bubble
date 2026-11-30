@@ -652,8 +652,8 @@ $("#dockMain").onclick = () => { if (!selPid) { toggleList(); return; } openPlac
 $("#dockChev").onclick = e => { e.stopPropagation(); toggleList(); };
 /* the bottom sheet: search (typing only for now), sort with direction, filters */
 /* the bottom sheet: search (typing only for now), sort with direction, free range filters */
-const SORTS = [["rel", "relevance"], ["upd", "last updated"], ["dist", "distance"], ["files", "files"]];
-const LS = { sort: "rel", dir: -1, filt: false, f: [0, Infinity], d: [0, Infinity] };
+const SORTS = [["dist", "distance"], ["files", "files"], ["upd", "last updated"]];
+const LS = { sort: "dist", dir: 1, filt: false, f: [0, Infinity], d: [0, Infinity], view: "list" };
 const lastUpd = p => Math.max(0, ...matsOf(p).map(m => +dateOf(m) || 0));
 const RG = { fMax: 10, dMax: 3000 };
 function dualHTML(id, label) {
@@ -681,13 +681,20 @@ function buildSheet() {
   L.innerHTML = `<label class="search ls-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.8 12.8 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input type="search" id="lsQ" placeholder="search places, notes, people" autocomplete="off" enterkeyhint="search"></label>
     <div class="ls-row"><div class="ls-sorts" id="lsSorts"></div><button class="ls-chip ls-filt" id="lsFilt"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>filter</button></div>
     <div class="ls-filters" id="lsFilters">${dualHTML("lsF", "files")}${dualHTML("lsD", "distance from you")}</div>
-    <div class="ls-head mono"><span id="lsCount"></span><button class="mono" id="lsReset">reset</button></div>
+    <div class="ls-head mono"><span id="lsCount"></span><button class="mono" id="lsReset">reset</button><span class="ls-views" id="lsViews"><button data-v="list" aria-label="list"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><button data-v="grid" aria-label="grid"><svg viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="5" r="2.4"/><circle cx="10" cy="5" r="2.4"/><circle cx="15" cy="5" r="2.4"/><circle cx="5" cy="10" r="2.4"/><circle cx="10" cy="10" r="2.4"/><circle cx="15" cy="10" r="2.4"/><circle cx="5" cy="15" r="2.4"/><circle cx="10" cy="15" r="2.4"/><circle cx="15" cy="15" r="2.4"/></g></svg></button></span></div>
     <div class="ls-res" id="lsRes"></div>`;
   for (const ev of ["pointerdown", "mousedown", "touchstart", "click", "keydown"]) L.addEventListener(ev, e => e.stopPropagation());
   putF = setupDual("lsF", RG.fMax, 1, "f", v => `${v} file${v === 1 ? "" : "s"}`);
   putD = setupDual("lsD", RG.dMax, 50, "d", v => v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, "") + " km" : v + " m");
   $("#lsFilt").onclick = () => { LS.filt = !LS.filt; vib(6); renderSheet(); };
-  $("#lsReset").onclick = () => { Object.assign(LS, { sort: "rel", dir: -1, f: [0, Infinity], d: [0, Infinity] }); vib(6); putF(); putD(); renderSheet(); };
+  $$("#lsViews button").forEach(b => b.onclick = () => { if (LS.view === b.dataset.v) return; LS.view = b.dataset.v; vib(6); renderResults(); });
+  // a small round scroll indicator instead of the system bar
+  const dot = document.createElement("i"); dot.className = "ls-dot"; $("#dockPill").appendChild(dot);
+  const moveDot = () => { const h = L.scrollHeight - L.clientHeight, r = L.getBoundingClientRect(), pr = $("#dockPill").getBoundingClientRect();
+    dot.classList.toggle("on", h > 4 && $("#dockPill").classList.contains("open"));
+    dot.style.transform = `translateY(${(r.top - pr.top + 10 + (h > 0 ? L.scrollTop / h : 0) * (L.clientHeight - 28)).toFixed(1)}px)`; };
+  L.addEventListener("scroll", moveDot, { passive: true }); RG.moveDot = moveDot;
+  $("#lsReset").onclick = () => { Object.assign(LS, { sort: "dist", dir: 1, f: [0, Infinity], d: [0, Infinity] }); vib(6); putF(); putD(); renderSheet(); };
 }
 function renderSheet() {
   $("#lsSorts").innerHTML = SORTS.map(([k, t]) => `<button class="ls-chip${LS.sort === k ? " on" : ""}" data-k="${k}">${t}${LS.sort === k ? `<i class="ls-ar">${LS.dir < 0 ? "↓" : "↑"}</i>` : ""}</button>`).join("");
@@ -700,24 +707,29 @@ function renderResults() {
   $("#lsFilt").classList.toggle("on", LS.filt || filtered);
   let rows = places().map(p => { const d = dist(S.me, p), n = matsOf(p).length; return { p, d, n, u: lastUpd(p), r: n / (1 + d / 400) + (d <= REACH ? 5 : 0) }; })
     .filter(x => x.n >= LS.f[0] && x.n <= LS.f[1] && x.d >= LS.d[0] && x.d <= LS.d[1]);
-  const key = { rel: "r", upd: "u", dist: "d", files: "n" }[LS.sort];
+  const key = { upd: "u", dist: "d", files: "n" }[LS.sort];
   rows.sort((a, b) => (a[key] - b[key]) * LS.dir || a.d - b.d);
-  $("#lsCount").textContent = `${rows.length} ${rows.length === 1 ? "pin" : "pins"} · ${SORTS.find(x => x[0] === LS.sort)[1]} ${LS.dir < 0 ? "↓ most first" : "↑ least first"}`;
-  $("#lsReset").hidden = LS.sort === "rel" && LS.dir === -1 && !filtered;
-  const R = $("#lsRes"); R.innerHTML = rows.length ? "" : `<p class="mono soft ls-empty">nothing matches · try a wider range</p>`;
+  $("#lsCount").textContent = `${rows.length} ${rows.length === 1 ? "pin" : "pins"} · ${SORTS.find(x => x[0] === LS.sort)[1]} ${LS.sort === "dist" ? (LS.dir > 0 ? "↑ nearest first" : "↓ farthest first") : LS.sort === "upd" ? (LS.dir < 0 ? "↓ newest first" : "↑ oldest first") : (LS.dir < 0 ? "↓ most first" : "↑ least first")}`;
+  $("#lsReset").hidden = LS.sort === "dist" && LS.dir === 1 && !filtered;
+  $$("#lsViews button").forEach(b => b.classList.toggle("on", b.dataset.v === LS.view));
+  const R = $("#lsRes"); R.className = "ls-res " + LS.view; R.innerHTML = rows.length ? "" : `<p class="mono soft ls-empty">nothing matches · try a wider range</p>`;
   rows.forEach(({ p, d, n, u }, i) => {
     const ms = matsOf(p), m = ms.find(x => x.type === "photo") || ms[0], near = d <= REACH;
     const b = document.createElement("button"); if (p.id === selPid) b.className = "cur";
     const when = u ? (() => { const t = new Date(u); return `${MONTHS_L[t.getMonth()].slice(0, 3)} ${t.getDate()}`; })() : "—";
-    b.innerHTML = `${m ? stampHTML(m, { size: "xs", sealed: !near }) : blankStamp("+")}<span class="n">${esc(p.name)}<span class="mono soft ls-meta">${n} ${n === 1 ? "file" : "files"} · ${when}</span></span><span class="mono soft">${near ? "open ●" : fmtD(d)}</span>`;
+    b.innerHTML = LS.view === "grid"
+      ? `${m ? stampHTML(m, { size: "md", sealed: !near }) : blankStamp("+")}<span class="g-n">${esc(p.name)}</span><span class="mono soft g-m">${near ? "open ●" : fmtD(d)} · ${n}</span>`
+      : `${m ? stampHTML(m, { size: "xs", sealed: !near }) : blankStamp("+")}<span class="n">${esc(p.name)}<span class="mono soft ls-meta">${n} ${n === 1 ? "file" : "files"} · ${when}</span></span><span class="mono soft">${near ? "open ●" : fmtD(d)}</span>`;
     b.onclick = () => { toggleList(false); select(p.id, true); };
     R.appendChild(b);
   });
+  if (RG.moveDot) requestAnimationFrame(RG.moveDot);
 }
 function toggleList(force) {
   const pill = $("#dockPill"), open = force ?? !pill.classList.contains("open");
   if (open) { if (!$("#lsRes")) buildSheet(); renderSheet(); }
   pill.classList.toggle("open", open);
+  if (RG.moveDot) setTimeout(RG.moveDot, 460);
   try { updLocate(); } catch (e) {}
   setTimeout(() => { try { updLocate(); } catch (e) {} }, 500);   // again once the sheet has finished moving
 }

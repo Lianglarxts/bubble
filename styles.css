@@ -732,3 +732,25 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 .dual input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 22px; height: 22px; margin-top: 4px; border-radius: 50%; background: var(--pill-ink); border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: grab; }
 .dual input::-moz-range-thumb { pointer-events: auto; width: 22px; height: 22px; border-radius: 50%; background: var(--pill-ink); border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: grab; }
 .dual input:active::-webkit-slider-thumb { transform: scale(1.12); cursor: grabbing; }
+
+/* perfect pill when closed; the sheet keeps soft round corners when open */
+#dockPill { border-radius: 999px; position: relative; }
+#dockPill.open { border-radius: 32px; }
+/* no system scrollbar: a small round dot rides the right edge instead */
+#dockPill .pill-list { scrollbar-width: none; }
+#dockPill .pill-list::-webkit-scrollbar { display: none; }
+.ls-dot { position: absolute; right: 5px; top: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--pill-ink); opacity: 0; pointer-events: none; transition: opacity .25s; }
+.ls-dot.on { opacity: .55; }
+/* list / grid */
+.ls-head { gap: 10px; }
+.ls-head #lsCount { flex: 1; }
+.ls-views { display: flex; gap: 2px; padding: 2px; border-radius: 14px; background: color-mix(in srgb, var(--pill-ink) 8%, transparent); }
+.pill-list .ls-views button { width: 26px; height: 24px; padding: 0; border-radius: 12px; display: grid; place-items: center; opacity: 1; transform: none; color: var(--pill-soft); }
+.pill-list .ls-views button svg { width: 14px; height: 14px; }
+.pill-list .ls-views button.on { background: var(--pill-ink); color: #1C1C1E; }
+.ls-res.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 6px; padding: 6px 12px 10px; }
+.pill-list .ls-res.grid button { flex-direction: column; gap: 4px; padding: 6px 2px; text-align: center; width: auto; align-items: center; }
+.pill-list .ls-res.grid button .stamp { width: 72%; }
+.ls-res.grid .g-n { font-size: 12px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-res.grid .g-m { font-size: 9px; }
+.ls-res.grid .ls-empty { grid-column: 1 / -1; }
