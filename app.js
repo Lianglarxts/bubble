@@ -123,7 +123,7 @@ const PAL = {
            in:  { land: "#16231F", landuse: "#192C27", green: "#24392B", wood: "#2A4231", water: "#1F3D60", road: "#0A0A0B", minor: "#0A0A0B", building: "#203830" },
            bld: ["#2C5E54", "#34507A", "#6E5340", "#66475A", "#5C5838", "#4B4670"], steps: ["#244842", "#2C5E54", "#3A796C"], reach: "#ECE7DC", tuft: "#55555C", arc: "#A9C4E6", arcMine: "#EE8A5E", dot: "#ECE7DC", dotRing: "#0A0A0B" },
   light: { out: { land: "#F1EEE7", landuse: "#F1EEE7", green: "#ECEAE0", wood: "#ECEAE0", water: "#9FBBDD", road: "#BDB9B0", minor: "#D8D4CB", building: "#F1EEE7" },
-           in:  { land: "#DCE8DC", landuse: "#BFD8C2", green: "#CFD59F", wood: "#B9C78E", water: "#9FBBDD", road: "#FFFFFF", minor: "#FFFFFF", building: "#203830" },
+           in:  { land: "#DCE8DC", landuse: "#BFD8C2", green: "#CFD59F", wood: "#B9C78E", water: "#9FBBDD", road: "#FFFFFF", minor: "#FFFFFF", building: "#7CB7A8" },
            bld: ["#7CB7A8", "#93B4DC", "#EDB892", "#EBADBA", "#E8D58E", "#B9ACDD"], steps: ["#A0CBBB", "#7CB7A8", "#549C92"], reach: "#151515", tuft: "#9A968E", arc: "#2C5BA0", arcMine: "#D9623A", dot: "#151515", dotRing: "#FFFFFF" } };
 let theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
 let C = PAL[theme];
