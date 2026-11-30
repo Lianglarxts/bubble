@@ -602,8 +602,8 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
   transition: top .9s var(--ease), left .9s var(--ease), gap .9s var(--ease); }
 .si-logo svg { display: block; width: var(--sz, 161px); height: var(--sz, 161px); color: var(--ii); transition: width .9s var(--ease), height .9s var(--ease); }
 .si-name { font-family: "Geist", sans-serif; font-weight: 400; font-size: var(--fs, 21px); line-height: 1; letter-spacing: .32em; margin-right: -.32em; transition: font-size .9s var(--ease); }
-.signin.up .si-brand { top: calc(38% - 64px); left: 50%; gap: 14px; }
-.signin.up .si-logo svg { width: 128px; height: 128px; }
+.signin.up .si-brand { top: var(--uptop, 20%); left: 50%; gap: 14px; }
+.signin.up .si-logo svg { width: var(--upsz, 128px); height: var(--upsz, 128px); }
 .signin.up .si-name { font-size: 18px; }
 .si-body { position: absolute; left: 24px; right: 24px; bottom: calc(env(safe-area-inset-bottom, 0px) + 34px); display: flex; flex-direction: column; gap: 10px;
   opacity: 0; transform: translateY(18px); transition: opacity .7s var(--ease) .35s, transform .8s var(--ease) .35s; }
@@ -625,3 +625,7 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 .si-skip { align-self: center; padding: 10px 14px; font-size: 11px; color: var(--ii); text-decoration: underline; text-underline-offset: 3px; opacity: .75; }
 .si-legal { text-align: center; margin: 0; font-size: 9.5px; color: color-mix(in srgb, var(--ii) 45%, transparent); }
 @media (prefers-reduced-motion: reduce) { .si-brand, .si-logo svg, .si-name, .si-body { transition: none; } }
+#intro.risen .intro-skip { opacity: 0; pointer-events: none; }
+.intro-skip { z-index: 3; transition: opacity .3s; }
+#intro .signin { z-index: 1; } #intro .splash { z-index: 2; }
+#intro .splash.gone { z-index: 0; }

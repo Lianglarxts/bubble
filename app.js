@@ -1307,28 +1307,33 @@ $("#meNameInput").addEventListener("keydown", e => { if (e.key === "Enter") save
 /* ---------------- intro: logo animation → sign in → map ---------------- */
 function runIntro() {
   const el = $("#intro"), vid = $("#splashVid"), end = $("#splashEnd"), q = new URLSearchParams(location.search);
-  let signed = false; try { signed = sessionStorage.getItem("bubble.signed") === "1"; } catch (e) {}
   if (q.get("skip") === "1" || !el) { el && el.remove(); introFinished(); return; }
-  const t = theme === "light" ? "light" : "dark";
-  el.dataset.t = t; vid.src = `assets/intro-${t}.mp4?v=26`; end.src = `assets/intro-${t}-end.jpg?v=26`;
-  let held = false, timer = 0;
-  const hold = () => { if (held) return; held = true; clearTimeout(timer); timer = setTimeout(next, 2000); };   // freeze on the logo ~2 s
-  const next = () => { clearTimeout(timer); held = true; try { vid.pause(); } catch (e) {} if (signed) finish(); else showSignin(); };
-  vid.addEventListener("ended", hold);
-  vid.play().catch(() => { end.hidden = false; hold(); });             // autoplay refused (low-power mode): show the last frame instead
-  setTimeout(() => { if (!held && vid.currentTime === 0) { end.hidden = false; hold(); } }, 2500);
-  $("#skipSplash").onclick = e => { e.stopPropagation(); vib(6); next(); };
-  function showSignin() {
-    const si = $("#signin"), r = el.getBoundingClientRect(), W = r.width, H = r.height, k = Math.max(W / 540, H / 940);
-    const ox = (W - 540 * k) / 2, oy = (H - 940 * k) / 2, b = $("#siBrand").style;   // put the logo exactly where the video left it
+  const t = theme === "light" ? "light" : "dark", si = $("#signin"), skip = $("#skipSplash");
+  el.dataset.t = t; vid.src = `assets/intro-${t}.mp4?v=27`; end.src = `assets/intro-${t}-end.jpg?v=27`;
+  el.appendChild(skip);                                                 // skip stays tappable through the hold
+  let held = false, risen = false, timer = 0;
+  function placeBrand() {                                               // a crisp vector logo exactly where the video's logo is
+    const r = el.getBoundingClientRect(), W = r.width, H = r.height, k = Math.max(W / 540, H / 940);
+    const ox = (W - 540 * k) / 2, oy = (H - 940 * k) / 2, b = $("#siBrand").style;
     b.setProperty("--cx", `${ox + 271 * k}px`); b.setProperty("--top", `${oy + 372 * k}px`); b.setProperty("--sz", `${160 * k}px`);
     b.setProperty("--fs", `${23 * k}px`); b.setProperty("--gap", `${12 * k}px`);
     si.hidden = false;
-    requestAnimationFrame(() => { $("#splash").classList.add("gone"); setTimeout(() => si.classList.add("up"), 120); });
+    // where it rises to: centred left-right, a little above the middle of the space above the slogan, never touching it
+    const body = $(".si-body"), bt = body.getBoundingClientRect().top - r.top - 18;
+    const sz = Math.max(64, Math.min(128, bt - 170)), bh = sz + 14 + 18;
+    b.setProperty("--upsz", `${sz}px`); b.setProperty("--uptop", `${Math.max(64, (bt - bh) * .42)}px`);
   }
+  const showHold = () => { placeBrand(); requestAnimationFrame(() => $("#splash").classList.add("gone")); };
+  const hold = () => { if (held) return; held = true; clearTimeout(timer); showHold(); timer = setTimeout(rise, 2000); };   // freeze on the logo ~2 s
+  function rise() { if (risen) return; risen = true; clearTimeout(timer); held = true; try { vid.pause(); } catch (e) {}
+    if (si.hidden) showHold(); el.classList.add("risen"); setTimeout(() => si.classList.add("up"), 60); }
+  vid.addEventListener("ended", hold);
+  vid.play().catch(() => { end.hidden = false; hold(); });             // autoplay refused (low-power mode): show the last frame instead
+  setTimeout(() => { if (!held && vid.currentTime === 0) { end.hidden = false; hold(); } }, 2500);
+  skip.onclick = e => { e.stopPropagation(); vib(6); rise(); };
   $$("#signin .si-btn").forEach(b => b.onclick = () => {
     if (el.classList.contains("busy")) return; el.classList.add("busy"); b.classList.add("loading"); vib(8);
-    setTimeout(() => { try { sessionStorage.setItem("bubble.signed", "1"); } catch (e) {} toast(`signed in with ${b.dataset.p} · demo`); finish(); }, 900);
+    setTimeout(() => { toast(`signed in with ${b.dataset.p} · demo`); finish(); }, 900);
   });
   $("#skipSign").onclick = () => { vib(6); finish(); };
   function finish() { el.classList.add("out"); setTimeout(() => el.remove(), 650); introFinished(); }
