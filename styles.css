@@ -693,7 +693,8 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 
 /* ---------- bottom sheet: search, sort, filter ---------- */
 .pill.open .pill-list { max-height: min(62vh, 560px); }
-#dockList { padding-top: 12px; }
+#dockList { padding-top: 0; transition: max-height .45s var(--ease), padding .45s var(--ease); }
+.pill.open #dockList { padding-top: 12px; }
 .ls-search { margin: 0 14px 10px; background: color-mix(in srgb, var(--pill-ink) 10%, transparent); color: var(--pill-ink); }
 .ls-row { display: flex; gap: 6px; padding: 0 14px; align-items: center; }
 .ls-sorts { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
