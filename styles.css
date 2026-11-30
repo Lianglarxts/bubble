@@ -545,3 +545,30 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 /* empty dock: nothing picked yet */
 .pill-thumb.empty { background: transparent !important; border: 1px dashed var(--pill-soft); display: grid; place-items: center;
   font: 13px "DM Mono", monospace; color: var(--pill-soft); }
+
+/* ---------- place cover ---------- */
+#place .hero { height: 320px; }
+#place .hero::after { display: none; }
+#plCascade .cover { position: absolute; left: 0; right: 0; top: 0; bottom: 56px; background: var(--surf2) center / cover no-repeat;
+  animation: coverIn .9s var(--ease) both; transition: filter .6s; }
+#plCascade .cover.sealed { filter: grayscale(1) contrast(1.05); }
+#plCascade .cover.empty { display: grid; place-items: center; background: var(--surf1); border-bottom: 1px solid var(--line); }
+#plCascade .cover.empty span { font-size: 64px; color: var(--dim); }
+@keyframes coverIn { from { opacity: 0; transform: scale(1.06); } }
+.cover-cap { position: absolute; left: 12px; bottom: 66px; font-size: 9.5px; letter-spacing: .05em; padding: 3px 7px; border-radius: 3px;
+  background: var(--bg); color: var(--soft); z-index: 2; }
+#place .hero-title { bottom: 0; background: var(--bg); padding: 12px 16px 6px 16px; right: 0; border-top-left-radius: 2px; }
+
+/* ---------- bubble / original shape ---------- */
+.shape-tog { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .05em; color: var(--ink); padding: 4px 10px 4px 6px;
+  border: 1px solid var(--line); border-radius: 20px; }
+.shape-tog i { width: 11px; height: 11px; border: 1px solid currentColor; border-radius: 50%; transition: border-radius .35s var(--spring), width .35s var(--spring); }
+.shape-tog i.sq { border-radius: 2px; width: 9px; }
+.stamp { transition: aspect-ratio .5s var(--spring), border-radius .5s var(--spring); }
+.stamp .st-in, .stamp::after { transition: border-radius .5s var(--spring), opacity .3s; }
+#app.orig .stamp:not(.xs):not(.blank) { aspect-ratio: var(--ar, .8) !important; border-radius: 6px; }
+#app.orig .stamp:not(.xs):not(.blank) .st-in { border-radius: 6px; }
+#app.orig .stamp:not(.xs):not(.blank)::after { border-radius: 6px; opacity: 0; }
+#app.orig .cell .stamp:not(.xs) { width: min(66%, calc(80% * var(--ar, .8))) !important; translate: none; animation: cellIn .6s var(--spring) both; }
+#app.orig .stamp.text .st-in { padding: 14%; text-align: left; align-items: flex-start; justify-content: flex-start; }
+#app.orig .vw-stage .card .stamp, #app.orig #fly .stamp { box-shadow: 0 0 0 1px var(--line); }

@@ -92,15 +92,22 @@ const durTxt = s => `${Math.floor((s || 0) / 60)}:${pad(Math.round(s || 0) % 60)
 /* stamp: the one visual unit for every material */
 const FS = { xs: 0, sm: 9, md: 12, lg: 24 };
 const shapeOf = m => m.type === "text" ? "sq" : m.type === "voice" ? "wide" : (hashNum(m.id) % 3 === 0 ? "sq" : "");
-const ratioOf = () => 1; // bubbles are round
+/* every thing is a bubble by default; "original" shows its real proportions (photo's own ratio, text = card, voice = strip) */
+const AR = {};
+function arOf(m) { return m.type === "photo" ? (AR[m.src] || .8) : m.type === "voice" ? 16 / 9 : .8; }
+function loadAR(m) { if (m.type !== "photo" || !m.src || AR[m.src]) return; AR[m.src] = .8;
+  const i = new Image(); i.onload = () => { if (i.naturalWidth) { AR[m.src] = i.naturalWidth / i.naturalHeight;
+    $$(`.stamp[data-mid="${CSS.escape(m.id)}"]`).forEach(el => el.style.setProperty("--ar", AR[m.src])); } }; i.src = m.src; }
+const ratioOf = m => S.orig ? 1 / arOf(m) : 1;
 function stampHTML(m, o = {}) {
+  loadAR(m);
   const size = o.size || "sm", sealed = !!o.sealed;
   const cls = ["stamp", m.type, size, "b" + (hashNum(m.id) % 3), sealed ? "sealed" : "", m.mine ? "mine" : "", o.cls || ""].join(" ");
   let inner = "", st = `--fs:${FS[size]}px;`;
   if (m.type === "photo") st += sealed ? `--img:url('${esc(m.src)}')` : `background-image:url('${esc(m.src)}')`;
   else if (m.type === "text" && size !== "xs") { const t = m.text || ""; const max = size === "lg" ? 140 : size === "md" ? 56 : 30; inner = esc(t.length > max ? t.slice(0, max - 1) + "…" : t); }
   else if (m.type === "voice" && size !== "xs") inner = `<div class="w">${barsHTML(hashNum(m.id), size === "lg" ? 15 : 9)}</div><div class="d">${durTxt(m.dur)}</div>`;
-  return `<div class="${cls}" data-mid="${esc(m.id)}" style="${o.style || ""}"><div class="st-in" style="${st}">${inner}</div></div>`;
+  return `<div class="${cls}" data-mid="${esc(m.id)}" style="--ar:${arOf(m)};${o.style || ""}"><div class="st-in" style="${st}">${inner}</div></div>`;
 }
 const blankStamp = (label, cls = "") => `<div class="stamp blank xs ${cls}"><div class="st-in" data-i="${esc(label)}"></div></div>`;
 
@@ -538,8 +545,13 @@ views.place = ({ pid }) => {
   $("#plMeta").textContent = near ? `${ms.length} thing${ms.length === 1 ? "" : "s"} · ${people} ${people === 1 ? "person" : "people"}` : `${ms.length} thing${ms.length === 1 ? "" : "s"} wait${ms.length === 1 ? "s" : ""} inside`;
   $("#plDist").textContent = near ? "you're here ●" : `${fmtD(d)} away`;
   $("#plMood").textContent = p.mood || "";
-  requestAnimationFrame(() => buildCascade($("#plCascade"), ms, !near));
-  $("#plCascade").onclick = () => { if (near && ms.length) openViewer(ms.map(m => m.id), 0, $("#plCells .stamp")); else shakeLocked(); };
+  const cov = ms.find(m => m.type === "photo");
+  const H = $("#plCascade");
+  H.innerHTML = cov ? `<div class="cover${near ? "" : " sealed"}" style="background-image:url('${esc(cov.src)}')"></div>`
+    : `<div class="cover empty"><span class="mono">${pad(placeIndex(p))}</span></div>`;
+  H.insertAdjacentHTML("beforeend", `<span class="cover-cap mono">${cov ? (near ? `cover · left by ${esc(cov.author)}` : "cover · in colour when you arrive") : "no photo yet"}</span>`);
+  H.onclick = () => { if (near && ms.length) { const k = cov ? ms.indexOf(cov) : 0; openViewer(ms.map(m => m.id), k, $$("#plCells .stamp")[k]); } else shakeLocked(); };
+  setShapeBtn();
   // grid
   const G = $("#plCells"); G.innerHTML = "";
   const total = Math.max(6, Math.ceil((ms.length + (near ? 1 : 0)) / 3) * 3);
@@ -569,6 +581,13 @@ views.place = ({ pid }) => {
   $("#plAr").onclick = $("#plAr2").onclick = () => openAR(p);
   $("#plAr2").classList.toggle("live", near);
 };
+function setShapeBtn() { const b = $("#plShape"); if (b) b.innerHTML = S.orig ? "<i class=\"sq\"></i>original" : "<i></i>bubbles"; appEl.classList.toggle("orig", !!S.orig); }
+function toggleShape(fromViewer) {
+  S.orig = !S.orig; save(); setShapeBtn(); vib(8);
+  if (fromViewer && VW) { const c = $("#vwStage .card"); if (c) { c.style.setProperty("--cw", cardW(matById(VW.ids[VW.i])) + "px"); $$("#vwStage .ghost").forEach((g, k) => { const nm = matById(VW.ids[VW.i + 2 - k]); if (nm) g.style.setProperty("--cw", cardW(nm) + "px"); }); } }
+  toast(S.orig ? "original shapes" : "back to bubbles");
+}
+$("#plShape").onclick = e => { e.stopPropagation(); toggleShape(false); };
 function shakeLocked(cell) {
   const p = placeById(current().params.pid);
   toast(`sealed · walk ${fmtD(Math.max(0, dist(S.me, p) - REACH))} closer`); vib(30);
@@ -644,6 +663,7 @@ function step(dir, fromDx = 0) {
   st.addEventListener("pointerdown", e => { const c = e.target.closest(".card"); if (!c || e.target.closest(".vw-play")) return; s = { x: e.clientX, y: e.clientY, c, dx: 0 }; c.setPointerCapture(e.pointerId); });
   st.addEventListener("pointermove", e => { if (!s) return; s.dx = e.clientX - s.x; s.c.style.transform = `translateX(${s.dx}px) rotate(${s.dx / 18}deg)`; if (Math.abs(s.dx) > 8) $("#vwCount").classList.add("show"); });
   const end = () => { if (!s) return; const { dx, c } = s; s = null;
+    if (Math.abs(dx) < 6) { toggleShape(true); return; }
     if (Math.abs(dx) > 70) step(dx < 0 ? 1 : -1, dx);
     else { c.animate([{ transform: `translateX(${dx}px) rotate(${dx / 18}deg)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.9,.25,1.2)" }); c.style.transform = ""; clearTimeout(countT); countT = setTimeout(() => $("#vwCount").classList.remove("show"), 400); } };
   st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
@@ -1010,7 +1030,7 @@ $("#meNameInput").addEventListener("blur", saveName);
 $("#meNameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
 
 /* ---------------- boot ---------------- */
-selPid = null;
+selPid = null; appEl.classList.toggle("orig", !!S.orig);
 refresh();
 if (S.mode === "gps") startGPS();
 window.addEventListener("resize", () => map.resize());

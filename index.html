@@ -15,7 +15,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css">
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 <div id="app">
@@ -84,7 +84,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
       <div class="cascade" id="plCascade"></div>
       <div class="hero-title"><span class="mono soft" id="plNo"></span><h1 class="h1" id="plName"></h1></div>
     </div>
-    <div class="metarow"><span class="mono soft" id="plMeta"></span><span class="mono soft" id="plDist"></span></div>
+    <div class="metarow"><span class="mono soft" id="plMeta"></span><button class="shape-tog mono" id="plShape" aria-label="switch bubble or original shape"></button><span class="mono soft" id="plDist"></span></div>
     <div class="cells" id="plCells"></div>
     <p class="mood" id="plMood"></p>
     <div class="endspace"></div>
@@ -207,7 +207,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
   <div id="ripple"></div>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="data.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="data.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
