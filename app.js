@@ -120,7 +120,7 @@ const mapEl = $("#map");
 /* Two palettes per theme: OUT = thin linework everywhere, IN = flat colour blocks shown only inside your walking bubble */
 const PAL = {
   dark:  { out: { land: "#0A0A0B", landuse: "#0A0A0B", green: "#0C0E0D", wood: "#0C0E0D", water: "#1B3350", road: "#34343A", minor: "#202024", building: "#0A0A0B" },
-           in:  { land: "#16231F", landuse: "#1F3A37", green: "#24392B", wood: "#2A4231", water: "#1F3D60", road: "#0A0A0B", minor: "#0A0A0B", building: "#2C5E54" },
+           in:  { land: "#16231F", landuse: "#192C27", green: "#24392B", wood: "#2A4231", water: "#1F3D60", road: "#0A0A0B", minor: "#0A0A0B", building: "#203830" },
            bld: ["#2C5E54", "#34507A", "#6E5340", "#66475A", "#5C5838", "#4B4670"], steps: ["#244842", "#2C5E54", "#3A796C"], reach: "#ECE7DC", tuft: "#55555C", arc: "#A9C4E6", arcMine: "#EE8A5E", dot: "#ECE7DC", dotRing: "#0A0A0B" },
   light: { out: { land: "#F1EEE7", landuse: "#F1EEE7", green: "#ECEAE0", wood: "#ECEAE0", water: "#9FBBDD", road: "#BDB9B0", minor: "#D8D4CB", building: "#F1EEE7" },
            in:  { land: "#DCE8DC", landuse: "#BFD8C2", green: "#CFD59F", wood: "#B9C78E", water: "#9FBBDD", road: "#FFFFFF", minor: "#FFFFFF", building: "#7CB7A8" },
@@ -141,9 +141,6 @@ function restyleMap(m, P, inside) {
         else if (sl === "park" || /park|grass|meadow|garden|scrub|cemetery|pitch|golf/.test(id)) c = P.green;
         else if (/wood|forest/.test(id) || sl === "landcover") c = P.wood;
         else if (sl === "building") c = P.building;
-        if (inside && sl === "building" && C.bld) {   // colour by height: houses → low-rise → mid-rise → apartments → towers
-          c = ["step", ["coalesce", ["get", "render_height"], 0], C.bld[2], 7, C.bld[4], 13, C.bld[3], 25, C.bld[0], 45, C.bld[1], 80, C.bld[5]];
-        }
         m.setPaintProperty(id, "fill-color", c); m.setPaintProperty(id, "fill-outline-color", c); m.setPaintProperty(id, "fill-opacity", 1);
       }
       if (l.type === "line") {
@@ -164,7 +161,7 @@ function restyleMap(m, P, inside) {
 let tintReady = false;
 function restyle() { restyleMap(map, C.out, false); if (tintReady) { restyleMap(tint, C.in, true); paintSteps(); paintGlobe(); paintBld(); remakeGrass(); } }
 /* our own building outlines for the demo area (OpenStreetMap), so every building can have its own soft colour; elsewhere the tile buildings show by height */
-function paintBld() { try { tint.setPaintProperty("bb-bld", "fill-color", ["match", ["get", "k"], ...C.bld.slice(1).flatMap((v, i) => [i + 1, v]), C.bld[0]]); } catch (e) {} }
+function paintBld() { try { tint.setPaintProperty("bb-bld", "fill-color", C.in.building); } catch (e) {} }
 function paintGlobe() { try {
   tint.setPaintProperty("bb-world", "circle-color", C.dot); tint.setPaintProperty("bb-world", "circle-stroke-color", C.dotRing); } catch (e) {} }
 const circleGeo = (c, r) => { const pts = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; pts.push([c.lng + r / (111320 * Math.cos(rad(c.lat))) * Math.cos(a), c.lat + r / 110540 * Math.sin(a)]); } return { type: "Feature", geometry: { type: "Polygon", coordinates: [pts] } }; };
@@ -194,7 +191,7 @@ tint.on("load", () => {
   addGrass();
   { const L = tint.getStyle().layers, bi = L.findIndex(l => l["source-layer"] === "building" && l.type === "fill");
     tint.addSource("bb-bld", { type: "geojson", data: "assets/buildings.json?v=21", tolerance: .25 });
-    tint.addLayer({ id: "bb-bld", type: "fill", source: "bb-bld", minzoom: 13, paint: { "fill-color": C.bld[0] } }, bi >= 0 && L[bi + 1] ? L[bi + 1].id : undefined);
+    tint.addLayer({ id: "bb-bld", type: "fill", source: "bb-bld", minzoom: 13, paint: { "fill-color": C.in.building } }, bi >= 0 && L[bi + 1] ? L[bi + 1].id : undefined);
     paintBld(); }
   tint.addSource("bb-world", { type: "geojson", data: worldGeo() });
   tint.addLayer({ id: "bb-world", type: "circle", source: "bb-world",
