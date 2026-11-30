@@ -106,7 +106,7 @@ const blankStamp = (label, cls = "") => `<div class="stamp blank xs ${cls}"><div
 
 /* ---------------- map ---------------- */
 const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron",
-  center: [S.me.lng, S.me.lat], zoom: 15, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxZoom: 19 });
+  center: [S.me.lng + 80, 12], zoom: 1.3, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxZoom: 19, renderWorldCopies: false });
 map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
 const mapEl = $("#map");
@@ -114,10 +114,10 @@ const mapEl = $("#map");
 const PAL = {
   dark:  { out: { land: "#0A0A0B", landuse: "#0A0A0B", green: "#0C0E0D", wood: "#0C0E0D", water: "#1B3350", road: "#34343A", minor: "#202024", building: "#0A0A0B" },
            in:  { land: "#16231F", landuse: "#1F3A37", green: "#24392B", wood: "#2A4231", water: "#1F3D60", road: "#0A0A0B", minor: "#0A0A0B", building: "#2C5E54" },
-           steps: ["#244842", "#2C5E54", "#3A796C"], reach: "#ECE7DC", tuft: "#55555C" },
+           steps: ["#244842", "#2C5E54", "#3A796C"], reach: "#ECE7DC", tuft: "#55555C", arc: "#A9C4E6", arcMine: "#EE8A5E", dot: "#ECE7DC", dotRing: "#0A0A0B" },
   light: { out: { land: "#F1EEE7", landuse: "#F1EEE7", green: "#ECEAE0", wood: "#ECEAE0", water: "#9FBBDD", road: "#BDB9B0", minor: "#D8D4CB", building: "#F1EEE7" },
            in:  { land: "#DCE8DC", landuse: "#BFD8C2", green: "#CFD59F", wood: "#B9C78E", water: "#9FBBDD", road: "#FFFFFF", minor: "#FFFFFF", building: "#7CB7A8" },
-           steps: ["#A0CBBB", "#7CB7A8", "#549C92"], reach: "#151515", tuft: "#9A968E" } };
+           steps: ["#A0CBBB", "#7CB7A8", "#549C92"], reach: "#151515", tuft: "#9A968E", arc: "#2C5BA0", arcMine: "#D9623A", dot: "#151515", dotRing: "#FFFFFF" } };
 let theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
 let C = PAL[theme];
 const WALK = 450; // metres: the coloured bubble around you
@@ -152,10 +152,15 @@ function restyleMap(m, P, inside) {
   }
 }
 let tintReady = false;
-function restyle() { restyleMap(map, C.out, false); if (tintReady) { restyleMap(tint, C.in, true); paintSteps(); } }
+function restyle() { restyleMap(map, C.out, false); if (tintReady) { restyleMap(tint, C.in, true); paintSteps(); paintGlobe(); } }
+function paintGlobe() { try {
+  tint.setPaintProperty("bb-arcs", "line-color", ["case", ["get", "mine"], C.arcMine, C.arc]);
+  tint.setPaintProperty("bb-world", "circle-color", C.dot); tint.setPaintProperty("bb-world", "circle-stroke-color", C.dotRing); } catch (e) {} }
 const circleGeo = (c, r) => { const pts = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; pts.push([c.lng + r / (111320 * Math.cos(rad(c.lat))) * Math.cos(a), c.lat + r / 110540 * Math.sin(a)]); } return { type: "Feature", geometry: { type: "Polygon", coordinates: [pts] } }; };
 let mapReady = false;
 map.on("load", () => {
+  try { map.setProjection({ type: "globe" }); map.setSky({ "atmosphere-blend": 0 }); } catch (e) {}
+  setCirclePadding(map);
   restyle(); setTimeout(() => refreshPins(true), 50);
   map.addSource("reach", { type: "geojson", data: circleGeo(S.me, REACH) });
   map.addLayer({ id: "reach-fill", type: "fill", source: "reach", paint: { "fill-color": C.reach, "fill-opacity": .05 } });
@@ -165,14 +170,24 @@ map.on("load", () => {
 /* ---- walking bubble: a second, non-interactive map in flat colour, clipped to a circle around you ---- */
 const tintEl = document.createElement("div"); tintEl.id = "mapTint";
 map.getCanvasContainer().insertBefore(tintEl, map.getCanvas().nextSibling);
-const tint = new maplibregl.Map({ container: tintEl, style: "https://tiles.openfreemap.org/styles/positron", center: [S.me.lng, S.me.lat], zoom: 15,
-  interactive: false, attributionControl: false, fadeDuration: 0 });
+const tint = new maplibregl.Map({ container: tintEl, style: "https://tiles.openfreemap.org/styles/positron", center: map.getCenter(), zoom: map.getZoom(),
+  interactive: false, attributionControl: false, fadeDuration: 0, renderWorldCopies: false });
 const stepGeo = () => ({ type: "FeatureCollection", features: places().flatMap(p => { const n = matsOf(p).length; if (!n) return [];
   const R = 45 + n * 14; return [0, 1, 2].filter(k => k < Math.min(3, Math.ceil(n / 2))).map(k => ({ ...circleGeo(p, R * (1 - k * .3)), properties: { k } })); }) });
 function paintSteps() { try { tint.setPaintProperty("bb-steps", "fill-color", ["match", ["get", "k"], 0, C.steps[0], 1, C.steps[1], C.steps[2]]); } catch (e) {} }
 function refreshSteps() { const src = tintReady && tint.getSource("bb-steps"); if (src) src.setData(stepGeo()); }
 tint.on("load", () => {
+  try { tint.setProjection({ type: "globe" }); tint.setSky({ "atmosphere-blend": 0 }); } catch (e) {}
+  setCirclePadding(tint);
   restyleMap(tint, C.in, true);
+  tint.addSource("bb-arcs", { type: "geojson", data: arcGeo() });
+  tint.addLayer({ id: "bb-arcs", type: "line", source: "bb-arcs", layout: { "line-cap": "round" },
+    paint: { "line-color": ["case", ["get", "mine"], C.arcMine, C.arc], "line-width": ["case", ["get", "mine"], 1.4, .8],
+      "line-opacity": ["interpolate", ["linear"], ["zoom"], 3, .9, 6, 0] } });
+  tint.addSource("bb-world", { type: "geojson", data: worldGeo() });
+  tint.addLayer({ id: "bb-world", type: "circle", source: "bb-world",
+    paint: { "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 2.2, 40, 5.5], "circle-color": C.dot, "circle-stroke-color": C.dotRing, "circle-stroke-width": 1,
+      "circle-opacity": ["interpolate", ["linear"], ["zoom"], 4, 1, 7, 0], "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 4, 1, 7, 0] } });
   const firstRoad = tint.getStyle().layers.find(l => l["source-layer"] === "water" || l["source-layer"] === "waterway" || l["source-layer"] === "transportation");
   tint.addSource("bb-steps", { type: "geojson", data: stepGeo() });
   tint.addLayer({ id: "bb-steps", type: "fill", source: "bb-steps", paint: { "fill-color": C.steps[0] } }, firstRoad && firstRoad.id);
@@ -184,18 +199,87 @@ tint.on("load", () => {
 const walkTag = document.createElement("div"); walkTag.id = "walkTag"; walkTag.className = "mono";
 map.getCanvasContainer().insertBefore(walkTag, tintEl.nextSibling);
 /* the colour circle is fixed on screen: the map slides underneath it */
+function circleBox() { const c = map.getCanvas(), w = c.clientWidth, h = c.clientHeight; return { w, h, cx: w / 2, cy: h * .45, R: Math.min(w * .46, h * .3) }; }
+function setCirclePadding(m) { const { h } = circleBox(); m.setPadding({ top: 0, bottom: h * .1, left: 0, right: 0 }); }
 function syncTint() {
   if (!tintReady) return;
-  tint.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() });
-  const w = map.getCanvas().clientWidth, h = map.getCanvas().clientHeight;
-  const cx = w / 2, cy = h * .45, R = Math.min(w * .46, h * .3);
+  tint.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), padding: map.getPadding() });
+  const { w, h, cx, cy, R } = circleBox();
   tintEl.style.clipPath = `circle(${R.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
   const lat = map.getCenter().lat, mpp = 40075016.686 * Math.cos(rad(lat)) / (512 * Math.pow(2, map.getZoom()));
   const m = Math.round(R * mpp / 10) * 10;
-  walkTag.textContent = `${m >= 1000 ? (m / 1000).toFixed(1) + " km" : m + " m"} around · ${Math.max(1, Math.round(m / 80))} min walk`;
+  walkTag.textContent = map.getZoom() < GLOBE_Z ? `the world · ${fmtN(worldTotal())} bubbles floating` : `${m >= 1000 ? (m / 1000).toFixed(1) + " km" : m + " m"} around · ${Math.max(1, Math.round(m / 80))} min walk`;
   walkTag.style.transform = `translate(${cx.toFixed(0)}px, ${(cy - R - 10).toFixed(0)}px) translate(-50%, -100%)`;
 }
-map.on("move", syncTint); map.on("resize", () => { tint.resize(); syncTint(); });
+map.on("move", syncTint); map.on("resize", () => { tint.resize(); setCirclePadding(map); setCirclePadding(tint); fitGlobe(); syncTint(); });
+
+/* ---------------- globe: open on the whole world, tap to dive in, pinch out to come back ---------------- */
+const GLOBE_Z = 5.5;
+// demo bubbles elsewhere so the world isn't empty (sample data)
+const WORLD = [["seoul", 126.98, 37.57, 31], ["tokyo", 139.69, 35.69, 40], ["taipei", 121.56, 25.03, 18], ["shanghai", 121.47, 31.23, 22], ["bangkok", 100.5, 13.75, 14],
+  ["singapore", 103.82, 1.35, 12], ["sydney", 151.21, -33.87, 19], ["berlin", 13.4, 52.52, 33], ["paris", 2.35, 48.86, 36], ["london", -.13, 51.51, 38],
+  ["reykjavik", -21.94, 64.15, 6], ["new york", -74, 40.71, 40], ["vancouver", -123.12, 49.28, 15], ["mexico city", -99.13, 19.43, 17], ["são paulo", -46.63, -23.55, 21],
+  ["lagos", 3.38, 6.52, 9], ["nairobi", 36.82, -1.29, 8], ["cairo", 31.24, 30.04, 11], ["mumbai", 72.88, 19.08, 20], ["istanbul", 28.98, 41.01, 16]];
+const LINKS = [["london", "new york"], ["paris", "lagos"], ["tokyo", "vancouver"], ["berlin", "istanbul"], ["mumbai", "nairobi"], ["são paulo", "mexico city"],
+  ["seoul", "tokyo"], ["bangkok", "singapore"], ["sydney", "singapore"], ["cairo", "istanbul"], ["reykjavik", "london"], ["new york", "mexico city"]];
+const fmtN = n => n.toLocaleString("en-US");
+const worldTotal = () => WORLD.reduce((a, c) => a + c[3] * 37, 0) + places().reduce((a, p) => a + matsOf(p).length, 0);
+function gcLine(a, b, n = 72) { // great-circle points between [lng,lat] pairs
+  const r = Math.PI / 180, toV = ([lo, la]) => [Math.cos(la * r) * Math.cos(lo * r), Math.cos(la * r) * Math.sin(lo * r), Math.sin(la * r)];
+  const A = toV(a), B = toV(b), d = Math.acos(Math.max(-1, Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2]))); if (d < 1e-6) return [a, b];
+  const out = []; let prev = null;
+  for (let i = 0; i <= n; i++) { const t = i / n, s1 = Math.sin((1 - t) * d) / Math.sin(d), s2 = Math.sin(t * d) / Math.sin(d);
+    const x = s1 * A[0] + s2 * B[0], y = s1 * A[1] + s2 * B[1], z = s1 * A[2] + s2 * B[2];
+    let lo = Math.atan2(y, x) / r; const la = Math.atan2(z, Math.hypot(x, y)) / r;
+    if (prev != null) { while (lo - prev > 180) lo -= 360; while (lo - prev < -180) lo += 360; } prev = lo; out.push([lo, la]); }
+  return out;
+}
+function arcGeo() { const me = [S.me.lng, S.me.lat], by = Object.fromEntries(WORLD.map(c => [c[0], [c[1], c[2]]]));
+  return { type: "FeatureCollection", features: [
+    ...WORLD.map(c => ({ type: "Feature", properties: { mine: true }, geometry: { type: "LineString", coordinates: gcLine(me, [c[1], c[2]]) } })),
+    ...LINKS.map(([a, b]) => ({ type: "Feature", properties: { mine: false }, geometry: { type: "LineString", coordinates: gcLine(by[a], by[b]) } })) ] }; }
+function worldGeo() { return { type: "FeatureCollection", features: WORLD.map(c => ({ type: "Feature", properties: { n: c[3] }, geometry: { type: "Point", coordinates: [c[1], c[2]] } })) }; }
+const cityMarkers = WORLD.map(c => { const el = document.createElement("div"); el.className = "city-lab mono"; el.textContent = `${c[0]} · ${c[3]}`;
+  return new maplibregl.Marker({ element: el, anchor: "left", offset: [7, 0], opacityWhenCovered: "0" }).setLngLat([c[1], c[2]]).addTo(map); });
+let globeZ = 1.3;
+function fitGlobe() { // zoom at which the globe is exactly the colour circle's size; also the furthest you can pinch out
+  if (!mapReady) return;
+  const c = map.getCenter(), dLat = c.lat > 60 ? -1 : 1, p0 = map.project(c), p1 = map.project([c.lng, c.lat + dLat]);
+  const rNow = Math.hypot(p1.x - p0.x, p1.y - p0.y) / (Math.PI / 180) / Math.abs(dLat);
+  const want = circleBox().R; if (!(rNow > 0)) return;
+  const z = map.getZoom() + Math.log2(want / rNow);
+  const wasAtMin = map.getZoom() <= globeZ + .05;
+  globeZ = z; map.setMinZoom(Math.max(0, z));
+  if (wasAtMin && map.getZoom() < GLOBE_Z) map.jumpTo({ zoom: z });
+}
+let spinning = false, spinIdle = null, lastSpin = 0;
+function spin(now) {
+  if (!spinning) return;
+  const dt = lastSpin ? Math.min(.05, (now - lastSpin) / 1000) : 0; lastSpin = now;
+  if (!document.hidden && map.getZoom() < GLOBE_Z && !current()) { const c = map.getCenter(); map.jumpTo({ center: [c.lng + 4 * dt, c.lat] }); }
+  requestAnimationFrame(spin);
+}
+function startSpin() { if (spinning) return; spinning = true; lastSpin = 0; requestAnimationFrame(spin); }
+function stopSpin(resume) { spinning = false; clearTimeout(spinIdle); if (resume) spinIdle = setTimeout(() => { if (map.getZoom() < GLOBE_Z && !current()) startSpin(); }, 9000); }
+["mousedown", "touchstart", "wheel", "dragstart"].forEach(t => map.on(t, () => stopSpin(true)));
+function setGlobeMode() {
+  const g = map.getZoom() < GLOBE_Z; appEl.classList.toggle("globe", g);
+  $("#globeCount").textContent = `${fmtN(worldTotal())} bubbles · ${WORLD.length + 1} cities · you're in daejeon`;
+}
+map.on("zoom", setGlobeMode);
+function diveIn() {
+  stopSpin(false);
+  map.flyTo({ center: [S.me.lng, S.me.lat], zoom: 15.2, duration: 4200, curve: 1.5, essential: true, easing: t => 1 - Math.pow(1 - t, 3) });
+  vib(10);
+}
+$("#globeDive").onclick = e => { e.stopPropagation(); diveIn(); };
+map.once("idle", () => {
+  avEl.addEventListener("click", e => { if (map.getZoom() < GLOBE_Z) { e.stopPropagation(); diveIn(); } });
+  fitGlobe(); setGlobeMode();
+  // intro: the world turns until it faces you, then keeps drifting slowly
+  map.easeTo({ center: [S.me.lng, S.me.lat - 4], duration: 3200, easing: t => 1 - Math.pow(1 - t, 3) });
+  map.once("moveend", () => startSpin());
+});
 /* ---- light / dark ---- */
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
@@ -221,6 +305,7 @@ themeIcon();
 const reach = { setLatLng: ll => { for (const m of [map, tint]) { const s = m.getSource && m.getSource("reach"); if (s) s.setData(circleGeo(ll, REACH)); } } };
 
 const avEl = document.createElement("div"); avEl.className = "me"; avEl.style.zIndex = "10";
+avEl.innerHTML = '<span class="me-lab mono">you · daejeon<br><b>tap to dive in</b></span>';
 const meMarker = new maplibregl.Marker({ element: avEl, draggable: true, anchor: "center" }).setLngLat([S.me.lng, S.me.lat]).addTo(map);
 meMarker.on("drag", () => { const l = meMarker.getLngLat(); setMe({ lat: l.lat, lng: l.lng }, false); });
 meMarker.on("dragend", () => { const l = meMarker.getLngLat(); setMe({ lat: l.lat, lng: l.lng }, true); });
@@ -309,7 +394,7 @@ function setMe(ll, persist = true, pan = false) {
 let lp = null; const pointers = new Set();
 mapEl.addEventListener("pointerdown", e => {
   pointers.add(e.pointerId);
-  if (S.mode !== "test" || pointers.size > 1 || e.target.closest(".maplibregl-marker")) { cancelLP(); return; }
+  if (S.mode !== "test" || pointers.size > 1 || e.target.closest(".maplibregl-marker") || map.getZoom() < 12) { cancelLP(); return; }
   const ev = { clientX: e.clientX, clientY: e.clientY };
   lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { const r = mapEl.getBoundingClientRect(); const ll = map.unproject([ev.clientX - r.left, ev.clientY - r.top]); teleportTo({ lat: ll.lat, lng: ll.lng }, ev.clientX, ev.clientY); lp = null; }, 550) };
 });
@@ -319,6 +404,7 @@ function cancelLP() { if (lp) { clearTimeout(lp.t); lp = null; } }
 mapEl.addEventListener("contextmenu", e => e.preventDefault());
 map.on("click", e => {
   toggleList(false);
+  if (map.getZoom() < GLOBE_Z && !current()) { diveIn(); return; }
   if (current() && current().id === "teleport" && S.mode === "test") teleportTo({ lat: e.lngLat.lat, lng: e.lngLat.lng }, e.originalEvent.clientX, e.originalEvent.clientY);
 });
 

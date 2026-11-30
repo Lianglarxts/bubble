@@ -14,8 +14,8 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <div id="app">
@@ -36,6 +36,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
       <span class="mono soft" id="coordLabel">—</span>
       <span class="mono soft" id="pinCount">—</span>
     </div>
+    <div class="globe-hint" id="globeHint"><span class="mono" id="globeCount">—</span><button class="pill solo" id="globeDive"><span class="pill-txt"><span class="pill-t">dive in to daejeon</span><span class="pill-s">tap the globe or your pin · pinch out to come back</span></span><span class="pill-icon">↓</span></button></div>
     <div class="microrow bottom">
       <button class="mono soft" id="modeLabel" data-go="teleport">hold map to teleport</button>
     </div>
@@ -205,8 +206,8 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
   <div id="toast" class="mono" hidden></div>
   <div id="ripple"></div>
 </div>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="data.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
+<script src="data.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
