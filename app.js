@@ -697,6 +697,7 @@ function toggleList(force) {
   const pill = $("#dockPill"), open = force ?? !pill.classList.contains("open");
   if (open) { if (!$("#lsRes")) buildSheet(); renderSheet(); }
   pill.classList.toggle("open", open);
+  try { updLocate(); } catch (e) {}
 }
 
 function setMe(ll, persist = true, pan = false) {
@@ -1373,7 +1374,7 @@ function updLocate() {
   const mr = $("#mapUI .microrow"), dk = $("#dock");
   const T = Math.max(mr ? mr.getBoundingClientRect().bottom - base.top + 10 : 110, walkTag.getBoundingClientRect().bottom - base.top + 8), B = dk ? dk.getBoundingClientRect().top - base.top - 12 : h - 130;
   const p = map.project([S.me.lng, S.me.lat]);
-  const off = map.getZoom() >= GLOBE_Z && (p.x < 0 || p.x > w || p.y < T || p.y > B);
+  const off = map.getZoom() >= GLOBE_Z && !$("#dockPill").classList.contains("open") && (p.x < 0 || p.x > w || p.y < T || p.y > B);
   if (off !== locEl.classList.contains("show")) locEl.classList.toggle("show", off);
   if (!off) return;
   const { cx, cy } = circleBox(), dx = p.x - cx, dy = p.y - cy;

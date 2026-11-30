@@ -46,7 +46,7 @@ button { cursor: pointer; }
 .endspace { height: calc(130px + var(--safe-b)); }
 
 /* ---------- map ---------- */
-#map { position: absolute; inset: 0; background: var(--bg); }
+#map { position: absolute; inset: 0; background: var(--bg); z-index: 0; }
 #gridVeil { position: absolute; inset: 0; pointer-events: none;
 }
 #gridVeil::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--bg), var(--bg-0) 14%, var(--bg-0) 84%, var(--bg)); }
