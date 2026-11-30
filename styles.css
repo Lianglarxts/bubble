@@ -572,3 +572,13 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 #app.orig .cell .stamp:not(.xs) { width: min(66%, calc(80% * var(--ar, .8))) !important; translate: none; animation: cellIn .6s var(--spring) both; }
 #app.orig .stamp.text .st-in { padding: 14%; text-align: left; align-items: flex-start; justify-content: flex-start; }
 #app.orig .vw-stage .card .stamp, #app.orig #fly .stamp { box-shadow: 0 0 0 1px var(--line); }
+
+/* ---------- living map: weather, birds ---------- */
+#mapFx { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+#wxTag { position: absolute; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 10px; letter-spacing: .04em;
+  padding: 3px 10px 3px 8px; border-radius: 20px; background: var(--bg); color: var(--ink); border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  transition: opacity .3s; cursor: pointer; }
+#wxTag i { width: 6px; height: 6px; border-radius: 50%; background: #6FCF97; }
+#wxTag i.pv { background: transparent; border: 1px solid currentColor; width: 5px; height: 5px; }
+#wxTag:empty { opacity: 0; }
+#app.globe #wxTag { opacity: 0; pointer-events: none; }

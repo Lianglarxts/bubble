@@ -159,7 +159,7 @@ function restyleMap(m, P, inside) {
   }
 }
 let tintReady = false;
-function restyle() { restyleMap(map, C.out, false); if (tintReady) { restyleMap(tint, C.in, true); paintSteps(); paintGlobe(); } }
+function restyle() { restyleMap(map, C.out, false); if (tintReady) { restyleMap(tint, C.in, true); paintSteps(); paintGlobe(); remakeGrass(); } }
 function paintGlobe() { try {
   tint.setPaintProperty("bb-world", "circle-color", C.dot); tint.setPaintProperty("bb-world", "circle-stroke-color", C.dotRing); } catch (e) {} }
 const circleGeo = (c, r) => { const pts = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; pts.push([c.lng + r / (111320 * Math.cos(rad(c.lat))) * Math.cos(a), c.lat + r / 110540 * Math.sin(a)]); } return { type: "Feature", geometry: { type: "Polygon", coordinates: [pts] } }; };
@@ -186,6 +186,7 @@ tint.on("load", () => {
   try { tint.setProjection({ type: "globe" }); tint.setSky({ "atmosphere-blend": 0 }); } catch (e) {}
   setCirclePadding(tint);
   restyleMap(tint, C.in, true);
+  addGrass();
   tint.addSource("bb-world", { type: "geojson", data: worldGeo() });
   tint.addLayer({ id: "bb-world", type: "circle", source: "bb-world",
     paint: { "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 2.2, 40, 5.5], "circle-color": C.dot, "circle-stroke-color": C.dotRing, "circle-stroke-width": 1,
@@ -212,8 +213,218 @@ function syncTint() {
   const m = Math.round(R * mpp / 10) * 10;
   walkTag.textContent = map.getZoom() < GLOBE_Z ? `the world · ${fmtN(worldTotal())} bubbles floating` : `${m >= 1000 ? (m / 1000).toFixed(1) + " km" : m + " m"} around · ${Math.max(1, Math.round(m / 80))} min walk`;
   walkTag.style.transform = `translate(${cx.toFixed(0)}px, ${(cy - R - 10).toFixed(0)}px) translate(-50%, -100%)`;
+  placeFx();
 }
 map.on("move", syncTint); map.on("resize", () => { tint.resize(); setCirclePadding(map); setCirclePadding(tint); fitGlobe(); syncTint(); });
+
+/* ---------------- living map: today's real weather inside the bubble, birds overhead, grass in the wind ---------------- */
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fxEl = document.createElement("canvas"); fxEl.id = "mapFx";
+map.getCanvasContainer().insertBefore(fxEl, walkTag);
+const fx = fxEl.getContext("2d");
+const wxEl = document.createElement("button"); wxEl.id = "wxTag"; wxEl.className = "mono"; wxEl.setAttribute("aria-label", "weather; tap to preview other weather");
+mapEl.appendChild(wxEl);
+const WX = { kind: "clear", amt: 0, clouds: 0, wind: 8, vx: 1, vy: 0, temp: null, live: null, force: null };
+{ const f = new URLSearchParams(location.search).get("wx"); if (f) WX.force = f; }
+const WX_CYCLE = ["rain", "storm", "snow", "fog", "cloudy", "clear"];
+const WX_NAME = { clear: "clear", cloudy: "cloudy", fog: "fog", drizzle: "drizzle", rain: "rain", storm: "thunderstorm", snow: "snow" };
+function wxFromCode(c) {
+  if (c <= 1) return ["clear", 0, c];            if (c <= 3) return ["cloudy", 0, c === 2 ? 2 : 4];
+  if (c <= 48) return ["fog", 0, 1];             if (c <= 57) return ["drizzle", c >= 55 ? .5 : .32, 3];
+  if (c <= 67) return ["rain", c === 65 || c === 67 ? 1 : c === 63 ? .75 : .5, 4];
+  if (c <= 77) return ["snow", c === 75 ? 1 : c === 73 ? .7 : .4, 3];
+  if (c <= 82) return ["rain", c === 82 ? 1 : c === 81 ? .75 : .5, 4];
+  if (c <= 86) return ["snow", c === 86 ? 1 : .6, 3];
+  return ["storm", 1, 4];
+}
+const WX_PREVIEW = { rain: ["rain", .75, 4, 14], storm: ["storm", 1, 4, 32], snow: ["snow", .7, 3, 6], fog: ["fog", 0, 1, 4], cloudy: ["cloudy", 0, 4, 12], clear: ["clear", 0, 1, 8], drizzle: ["drizzle", .35, 3, 8] };
+function applyWx() {
+  const L = WX.live;
+  let [kind, amt, clouds] = L ? wxFromCode(L.code) : ["clear", 0, 1], wind = L ? L.wind : 8, dir = L ? L.dir : 250;
+  if (WX.force && WX_PREVIEW[WX.force]) { [kind, amt, clouds, wind] = WX_PREVIEW[WX.force]; }
+  const to = rad(dir + 180);                        // wind blows FROM dir; things drift toward dir+180
+  Object.assign(WX, { kind, amt, clouds, wind, vx: Math.sin(to), vy: -Math.cos(to) });
+  const name = WX_NAME[kind], t = L && L.temp != null ? ` · ${L.temp}°` : "";
+  wxEl.innerHTML = WX.force ? `<i class="pv"></i>${name} · preview` : L && !L.off ? `<i></i>${name}${t}` : `<i></i>weather offline`;
+  resetFx(); remakeGrass();
+}
+async function fetchWx() {
+  const lat = S.me.lat.toFixed(2), lng = S.me.lng.toFixed(2);   // rounded: the forecast only needs the neighbourhood
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day`);
+    const c = (await r.json()).current;
+    WX.live = { code: c.weather_code, temp: Math.round(c.temperature_2m), wind: c.wind_speed_10m, dir: c.wind_direction_10m, day: !!c.is_day };
+  } catch (e) { if (!WX.live) WX.live = { code: 0, temp: null, wind: 8, dir: 250, day: true, off: true }; }
+  applyWx();
+}
+for (const ev of ["pointerdown", "mousedown", "touchstart", "dblclick"]) wxEl.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+wxEl.onclick = e => {
+  e.stopPropagation(); vib(6);
+  const i = WX.force ? WX_CYCLE.indexOf(WX.force) : -1;
+  WX.force = i + 1 < WX_CYCLE.length ? WX_CYCLE[i + 1] : null;
+  applyWx(); toast(WX.force ? `preview · ${WX_NAME[WX.force]}` : "back to today's weather");
+};
+
+/* particles live in the circle's box, in 0..1 units, so resizing keeps them in place */
+let FXP = { drops: [], rings: [], flakes: [], clouds: [], fog: [], flock: null, nextFlock: 0, flash: 0, nextFlash: 0 };
+const rr = (a, b) => a + Math.random() * (b - a);
+function resetFx() {
+  const rain = WX.kind === "rain" || WX.kind === "drizzle" || WX.kind === "storm";
+  FXP.drops = rain ? Array.from({ length: Math.round(150 * WX.amt) }, () => ({ u: Math.random(), v: Math.random(), s: rr(.75, 1.25), l: rr(7, 15) })) : [];
+  FXP.flakes = WX.kind === "snow" ? Array.from({ length: Math.round(110 * WX.amt) }, () => ({ u: Math.random(), v: Math.random(), r: rr(.8, 2.3), ph: rr(0, 6.3) })) : [];
+  FXP.fog = WX.kind === "fog" ? Array.from({ length: 6 }, (_, k) => ({ u: rr(-.4, 1), v: (k + .5) / 6 + rr(-.04, .04), w: rr(.5, .9), h: rr(.05, .09), s: rr(.6, 1.4) * (k % 2 ? 1 : -1) })) : [];
+  FXP.clouds = Array.from({ length: WX.clouds }, () => ({ u: rr(-.3, 1.1), v: rr(0, 1), sc: rr(.7, 1.3),
+    parts: Array.from({ length: 5 }, () => [rr(-.09, .09), rr(-.04, .04), rr(.045, .085)]) }));
+  FXP.rings = []; FXP.flock = null; FXP.nextFlock = performance.now() + rr(1500, 4000); FXP.nextFlash = performance.now() + rr(3000, 7000);
+}
+function fxCol() { return theme === "dark"
+  ? { rain: "rgba(200,216,236,.40)", ring: "rgba(200,216,236,.50)", snow: "rgba(255,255,255,.88)", snowEdge: null, cloud: "rgba(0,0,0,.24)", fog: "rgba(236,231,220,.075)", bird: "#ECE7DC", shadow: "rgba(0,0,0,.38)", flash: "255,255,255" }
+  : { rain: "rgba(48,80,124,.36)", ring: "rgba(48,80,124,.42)", snow: "#FFFFFF", snowEdge: "rgba(0,0,0,.14)", cloud: "rgba(28,46,58,.09)", fog: "rgba(255,255,255,.42)", bird: "#1A1A1A", shadow: "rgba(0,0,0,.14)", flash: "255,255,255" }; }
+function placeFx() {
+  const { w, h, cx, cy, R } = circleBox(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (fxEl.width !== W || fxEl.height !== H) { fxEl.width = W; fxEl.height = H; }
+  fxEl.style.clipPath = tintEl.style.clipPath;
+  wxEl.style.transform = `translate(${cx.toFixed(0)}px, ${(cy + R + 10).toFixed(0)}px) translate(-50%, 0)`;
+}
+function drawBird(x, y, a, flap, col) {
+  const span = 3.6 + 3.4 * flap, sweep = 2.6 - flap * 1.4;
+  fx.save(); fx.translate(x, y); fx.rotate(a); fx.strokeStyle = col; fx.fillStyle = col; fx.lineWidth = 1.5; fx.lineCap = fx.lineJoin = "round";
+  fx.beginPath(); fx.moveTo(-sweep, -span); fx.quadraticCurveTo(1.2, -span * .35, .6, 0); fx.quadraticCurveTo(1.2, span * .35, -sweep, span); fx.stroke();
+  fx.beginPath(); fx.ellipse(0, 0, 3.4, 1.15, 0, 0, Math.PI * 2); fx.fill();
+  fx.beginPath(); fx.moveTo(-3, 0); fx.lineTo(-5, -1.1); fx.lineTo(-5, 1.1); fx.closePath(); fx.fill();
+  fx.restore();
+}
+function spawnFlock(now, R) {
+  const base = Math.atan2(WX.vy, WX.vx) + rr(-.7, .7), n = 2 + (Math.random() * 4 | 0), side = rr(-.45, .45);
+  FXP.flock = { a: base, x: -Math.cos(base) * R * 1.25 - Math.sin(base) * side * R, y: -Math.sin(base) * R * 1.25 + Math.cos(base) * side * R, d: 0, sp: rr(38, 52),
+    birds: Array.from({ length: n }, (_, k) => ({ bx: -Math.ceil(k / 2) * rr(8, 11), by: (k % 2 ? -1 : 1) * Math.ceil(k / 2) * rr(6, 9), ph: rr(0, 6.3), fs: rr(9, 12), glide: 0 })) };
+}
+let fxLast = performance.now(), fxWasOn = false;
+function fxLoop(now) {
+  requestAnimationFrame(fxLoop);
+  const dt = Math.min(50, now - fxLast) / 16.67; fxLast = now;
+  const z = mapReady ? map.getZoom() : 0;
+  const on = !RM && !document.hidden && tintReady && z >= GLOBE_Z + 3 && !current();
+  if (!on) { if (fxWasOn) fx.clearRect(0, 0, fxEl.width, fxEl.height); fxWasOn = false; return; }
+  fxWasOn = true;
+  tickGrass(now, z);
+  const { cx, cy, R } = circleBox(), dpr = fxEl.width / Math.max(1, fxEl.clientWidth || 1), D = 2 * R, x0 = cx - R, y0 = cy - R, K = fxCol();
+  fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, fxEl.width, fxEl.height);
+  const wind = Math.min(1, WX.wind / 30);
+  // cloud shadows drifting over the ground (flat shapes, no blur)
+  if (FXP.clouds.length) {
+    fx.fillStyle = WX.kind === "rain" || WX.kind === "storm" ? K.cloud.replace(/[\d.]+\)$/, m => (parseFloat(m) * 1.35).toFixed(3) + ")") : K.cloud;
+    for (const c of FXP.clouds) {
+      c.u += WX.vx * (.00012 + wind * .0004) * dt; c.v += WX.vy * (.00012 + wind * .0004) * dt;
+      if (c.u > 1.35) c.u = -.35; if (c.u < -.35) c.u = 1.35; if (c.v > 1.35) c.v = -.35; if (c.v < -.35) c.v = 1.35;
+      fx.beginPath();
+      for (const [dx, dy, r] of c.parts) { const X = x0 + (c.u + dx * c.sc) * D, Y = y0 + (c.v + dy * c.sc) * D; fx.moveTo(X + r * c.sc * D, Y); fx.arc(X, Y, r * c.sc * D, 0, Math.PI * 2); }
+      fx.fill();
+    }
+  }
+  if (FXP.fog.length) {
+    fx.fillStyle = K.fog;
+    for (const b of FXP.fog) { b.u += b.s * .00035 * dt; if (b.u > 1.1) b.u = -b.w; if (b.u < -b.w) b.u = 1.1;
+      fx.beginPath(); const X = x0 + b.u * D, Y = y0 + b.v * D, bw = b.w * D, bh = b.h * D;
+      if (fx.roundRect) fx.roundRect(X, Y - bh / 2, bw, bh, bh / 2); else fx.rect(X, Y - bh / 2, bw, bh); fx.fill(); }
+  }
+  // birds seen from above, with their shadow on the ground
+  const birdsOk = WX.kind === "clear" || WX.kind === "cloudy" || WX.kind === "fog" || WX.kind === "drizzle";
+  if (!FXP.flock && birdsOk && now > FXP.nextFlock) spawnFlock(now, R);
+  if (FXP.flock) {
+    const f = FXP.flock; f.d += f.sp * dt / 60; const ca = Math.cos(f.a), sa = Math.sin(f.a);
+    const hx = cx + f.x + ca * f.d, hy = cy + f.y + sa * f.d;
+    for (const b of f.birds) { if (b.glide > 0) b.glide -= dt / 60; else { b.ph += b.fs * dt / 60; if (Math.random() < .004 * dt) b.glide = rr(.6, 1.4); } }
+    for (const pass of [0, 1]) for (const b of f.birds) {
+      const bx = hx + ca * b.bx - sa * b.by, by = hy + sa * b.bx + ca * b.by, flap = b.glide > 0 ? .55 : .5 + .5 * Math.sin(b.ph);
+      if (pass === 0) drawBird(bx + 7, by + 10, f.a, flap, K.shadow); else drawBird(bx, by, f.a, flap, K.bird);
+    }
+    if (f.d > R * 2.7) { FXP.flock = null; FXP.nextFlock = now + rr(9000, 20000); }
+  }
+  // rain: slanted by the real wind, little rings where it lands
+  if (FXP.drops.length) {
+    const sl = WX.vx * (.12 + wind * .55);
+    fx.strokeStyle = K.rain; fx.lineWidth = 1; fx.lineCap = "round"; fx.beginPath();
+    for (const d of FXP.drops) {
+      const sp = d.s * .021 * dt * (WX.kind === "drizzle" ? .6 : 1); d.v += sp; d.u += sp * sl;
+      if (d.v > 1.05) { d.v -= 1.1; d.u = Math.random(); } d.u = (d.u + 1) % 1;
+      const X = x0 + d.u * D, Y = y0 + d.v * D; fx.moveTo(X, Y); fx.lineTo(X - sl * d.l, Y - d.l);
+    }
+    fx.stroke();
+    if (Math.random() < WX.amt * .55 * dt) { const a = rr(0, 6.3), r = Math.sqrt(Math.random()) * R * .95; FXP.rings.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, t: 0 }); }
+  }
+  if (FXP.rings.length) {
+    fx.strokeStyle = K.ring; fx.lineWidth = .9;
+    FXP.rings = FXP.rings.filter(g => (g.t += dt / 50) < 1);
+    for (const g of FXP.rings) { fx.globalAlpha = 1 - g.t; fx.beginPath(); fx.ellipse(g.x, g.y, 1.5 + g.t * 8, (1.5 + g.t * 8) * .6, 0, 0, Math.PI * 2); fx.stroke(); }
+    fx.globalAlpha = 1;
+  }
+  if (FXP.flakes.length) {
+    fx.fillStyle = K.snow; if (K.snowEdge) { fx.strokeStyle = K.snowEdge; fx.lineWidth = .7; }
+    for (const f of FXP.flakes) {
+      f.v += (.0011 + f.r * .0005) * dt; f.u += (Math.sin(now / 1100 + f.ph) * .0007 + WX.vx * wind * .0012) * dt;
+      if (f.v > 1.03) { f.v = -.03; f.u = Math.random(); } f.u = (f.u + 1) % 1;
+      fx.beginPath(); fx.arc(x0 + f.u * D, y0 + f.v * D, f.r, 0, Math.PI * 2); fx.fill(); if (K.snowEdge) fx.stroke();
+    }
+  }
+  if (WX.kind === "storm") {
+    if (now > FXP.nextFlash) { FXP.flash = .22; FXP.nextFlash = now + (Math.random() < .3 ? 160 : rr(5000, 12000)); }
+    if (FXP.flash > .005) { fx.fillStyle = `rgba(${K.flash},${FXP.flash.toFixed(3)})`; fx.fillRect(x0, y0, D, D); FXP.flash *= Math.pow(.86, dt); }
+  }
+}
+
+/* grass: every green patch on the map gets a pattern of little tufts; swapping frames makes a wave run through them */
+const GR = { size: 44, n: 30, frames: null, i: 0, last: 0, ok: false, key: "" };
+function isGreen(l) { const id = l.id, sl = l["source-layer"] || "";
+  return l.type === "fill" && sl !== "water" && sl !== "building" && !/ice|glacier|sand|beach|rock/.test(id) &&
+    (sl === "park" || sl === "landcover" || /park|grass|meadow|garden|scrub|cemetery|pitch|golf|wood|forest/.test(id)); }
+function grassFrames() {
+  const pr = 2, T = GR.size, S2 = T * pr, cv = document.createElement("canvas"); cv.width = cv.height = S2;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  const col = theme === "dark" ? "rgba(132,184,140,.50)" : "rgba(84,104,44,.42)";
+  const amp = Math.min(4.2, 1.2 + WX.wind / 9);
+  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const tufts = Array.from({ length: 6 }, () => ({ x: rnd() * T, y: rnd() * T, b: 2 + (rnd() * 2 | 0), h: 4 + rnd() * 3 }));
+  const frames = [];
+  for (let f = 0; f < GR.n; f++) {
+    g.clearRect(0, 0, S2, S2); g.strokeStyle = col; g.lineWidth = 1.1 * pr; g.lineCap = "round"; g.beginPath();
+    for (const t of tufts) {
+      const sway = Math.sin(2 * Math.PI * (f / GR.n - t.x / T - t.y / T * .4)) * amp;
+      for (let k = 0; k < t.b; k++) {
+        const o = k - (t.b - 1) / 2, h = t.h * (1 - Math.abs(o) * .18);
+        for (const ox of [-T, 0, T]) for (const oy of [-T, 0, T]) {
+          const bx = (t.x + o * 1.7 + ox) * pr, by = (t.y + oy) * pr;
+          if (bx < -12 * pr || bx > S2 + 12 * pr || by < -2 * pr || by > S2 + 12 * pr) continue;
+          g.moveTo(bx, by); g.quadraticCurveTo(bx + (o * 1.1 + sway * .35) * pr, by - h * .6 * pr, bx + (o * 2 + sway) * pr, by - h * pr);
+        }
+      }
+    }
+    g.stroke(); frames.push(g.getImageData(0, 0, S2, S2));
+  }
+  return frames;
+}
+function addGrass() {
+  try {
+    GR.frames = grassFrames(); GR.key = theme + Math.round(WX.wind);
+    tint.addImage("bb-grass", GR.frames[0], { pixelRatio: 2 });
+    const L = tint.getStyle().layers;
+    L.forEach((l, i) => { if (!isGreen(l)) return;
+      const nl = { id: "bb-grass-" + l.id, type: "fill", source: l.source, "source-layer": l["source-layer"],
+        paint: { "fill-pattern": "bb-grass", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15, 1] } };
+      if (l.filter) nl.filter = l.filter; if (l.minzoom != null) nl.minzoom = Math.max(13, l.minzoom); else nl.minzoom = 13;
+      const next = L[i + 1]; tint.addLayer(nl, next ? next.id : undefined); });
+    GR.ok = true;
+  } catch (e) { console.warn("grass", e); }
+}
+function remakeGrass() { if (!GR.ok) return; const key = theme + Math.round(WX.wind); if (key === GR.key) return; GR.key = key; GR.frames = grassFrames(); GR.i = -1; GR.last = 0; }
+function tickGrass(now, z) {
+  if (!GR.ok || z < 13.5) return;
+  const step = Math.max(45, 110 - WX.wind * 2.2);
+  if (now - GR.last < step) return; GR.last = now;
+  GR.i = (GR.i + 1) % GR.n; try { tint.updateImage("bb-grass", GR.frames[GR.i]); } catch (e) {}
+}
+requestAnimationFrame(fxLoop);
+fetchWx(); setInterval(fetchWx, 15 * 60 * 1000);
 
 /* ---------------- globe: open on the whole world, tap to dive in, pinch out to come back ---------------- */
 const GLOBE_Z = 5.5;
