@@ -1147,7 +1147,7 @@ function buildBubbles() {
       const k = fIdx >= 0 ? (i - fIdx + n) % n : i, hs = hashNum(m.id);
       // first few sit in front of you, the rest wrap around further out
       b = h0 + (k === 0 ? 0 : (k % 2 ? 1 : -1) * (7 + Math.ceil(k / 2) * 13 + hs % 9));
-      el3 = k === 0 ? 4 : -14 + (hs >>> 3) % 52;                       // degrees above / below eye level
+      el3 = k === 0 ? 2 : -26 + (hs >>> 3) % 60;                       // degrees above / below eye level
       z = k === 0 ? 2.6 : 2.8 + ((hs >>> 5) % 90) / 10;               // metres away: 2.8 … 11.8
       r = .2 + .62 * Math.sqrt(Math.min(1, likes / 3000));           // loved things are physically bigger
       size = 0;
