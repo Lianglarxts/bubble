@@ -239,7 +239,7 @@ function arcGeo() { const me = [S.me.lng, S.me.lat], by = Object.fromEntries(WOR
     ...WORLD.map(c => ({ type: "Feature", properties: { mine: true }, geometry: { type: "LineString", coordinates: gcLine(me, [c[1], c[2]]) } })),
     ...LINKS.map(([a, b]) => ({ type: "Feature", properties: { mine: false }, geometry: { type: "LineString", coordinates: gcLine(by[a], by[b]) } })) ] }; }
 function worldGeo() { return { type: "FeatureCollection", features: WORLD.map(c => ({ type: "Feature", properties: { n: c[3] }, geometry: { type: "Point", coordinates: [c[1], c[2]] } })) }; }
-const cityMarkers = WORLD.map(c => { const el = document.createElement("div"); el.className = "city-lab mono"; el.textContent = `${c[0]} · ${c[3]}`;
+const cityMarkers = WORLD.filter(c => dist(S.me, { lat: c[2], lng: c[1] }) > 400000).map(c => { const el = document.createElement("div"); el.className = "city-lab mono"; el.textContent = `${c[0]} · ${c[3]}`;
   return new maplibregl.Marker({ element: el, anchor: "left", offset: [7, 0], opacityWhenCovered: "0" }).setLngLat([c[1], c[2]]).addTo(map); });
 let globeZ = 1.3;
 function fitGlobe() { // zoom at which the globe is exactly the colour circle's size; also the furthest you can pinch out

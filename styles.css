@@ -533,7 +533,7 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 .globe .me { cursor: pointer; }
 .globe .me::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 1px solid var(--accent); animation: mePing 2.2s ease-out infinite; }
 @keyframes mePing { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
-.globe .pin-host { opacity: 0; pointer-events: none; }
+.globe .pin-host { visibility: hidden; pointer-events: none; }
 .pin-host { transition: opacity .4s; }
 .globe-hint { position: absolute; left: 16px; right: 16px; bottom: calc(var(--safe-b, 16px) + 8px); display: flex; flex-direction: column; gap: 10px; align-items: stretch;
   opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity .45s, transform .45s var(--spring); z-index: 6; }
