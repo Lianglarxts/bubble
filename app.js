@@ -1103,6 +1103,8 @@ function onOrient(e) {
   heading = heading == null ? h : (heading + angDiff(h, heading) * 0.25 + 360) % 360;
   if (e.beta != null) pitch = pitch + (e.beta - pitch) * 0.25;
 }
+const likesOf = m => { const h = hashNum(m.id + "♥"); return h % 6 === 0 ? 900 + h % 2300 : h % 3 === 0 ? 180 + h % 520 : 4 + h % 140; };
+const fmtLikes = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
 function openAR(p, focus) {
   let perm = Promise.resolve("granted");
   if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") perm = DeviceOrientationEvent.requestPermission().catch(() => "denied");
@@ -1140,19 +1142,35 @@ function buildBubbles() {
   ms.forEach((m, i) => {
     const el = document.createElement("div");
     const n = ms.length, off = open && fIdx >= 0 ? i - fIdx : i - (n - 1) / 2;
-    let size, b, yk = .3 + ((i * 37) % 5) * .07;
-    if (open) { b = h0 + off * 24; size = 84 + ((i * 53) % 4) * 22; if (m.id === arState.focus) size = 170; }
+    let size, b, yk = .3 + ((i * 37) % 5) * .07, el3 = 0, z = 0, r = 0, likes = likesOf(m);
+    if (open) {
+      const k = fIdx >= 0 ? (i - fIdx + n) % n : i, hs = hashNum(m.id);
+      // first few sit in front of you, the rest wrap around further out
+      b = h0 + (k === 0 ? 0 : (k % 2 ? 1 : -1) * (14 + Math.ceil(k / 2) * 23 + hs % 11));
+      el3 = k === 0 ? 4 : -14 + (hs >>> 3) % 52;                       // degrees above / below eye level
+      z = k === 0 ? 2.6 : 2.8 + ((hs >>> 5) % 90) / 10;               // metres away: 2.8 … 11.8
+      r = .2 + .62 * Math.sqrt(Math.min(1, likes / 3000));           // loved things are physically bigger
+      size = 0;
+    }
     else { b = toPin + off * 5; size = Math.max(22, Math.min(80, 90 - d / 8)) * (.7 + ((i * 29) % 5) * .12); }
-    el.className = "arb " + (open ? m.type : "sealed") + (m.id === arState.focus && open ? " focus" : "");
-    el.style.width = el.style.height = size + "px";
+    el.className = "arb " + (open ? m.type + " d3" : "sealed") + (m.id === arState.focus && open ? " focus" : "");
+    if (size) el.style.width = el.style.height = size + "px";
     if (open && m.type === "photo") el.style.backgroundImage = `url('${m.src}')`;
     if (open && m.type === "text") el.textContent = m.text.length > 60 ? m.text.slice(0, 58) + "…" : m.text;
     if (open && m.type === "voice") el.textContent = "▷ voice";
     if (open) el.onclick = () => focusBubble(m, el);
     el.animate([{ transform: "translate(-50%,-50%) scale(.3)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 1 }], { duration: 600, delay: i * 70, easing: "cubic-bezier(.2,.9,.25,1.2)", fill: "backwards" });
     field.appendChild(el);
-    arState.bubbles.push({ el, b, yk, ph: i * 1.7, m });
+    let lk = null;
+    if (open && likes >= 150) { lk = document.createElement("span"); lk.className = "arb-likes mono"; lk.textContent = "♥ " + fmtLikes(likes); field.appendChild(lk); }
+    arState.bubbles.push({ el, lk, b, yk, ph: i * 1.7, m, el3, z, r });
   });
+  // far-off specks drifting up behind everything, for depth
+  if (open) for (let j = 0; j < 22; j++) {
+    const sp = document.createElement("i"); sp.className = "arb-speck"; field.appendChild(sp);
+    const hs = hashNum(arState.p.id + j);
+    arState.bubbles.push({ el: sp, speck: true, b: h0 + (hs % 240) - 120, el3: -20 + (hs >>> 4) % 60, z: 14 + (hs >>> 7) % 16, r: .14 + ((hs >>> 9) % 10) / 50, ph: j * 2.3 });
+  }
   $("#arStatus").textContent = open ? `ar · ${ms.length} open ●` : "ar · sealed ○";
   $("#arSealed").hidden = open;
   $("#arStep").hidden = S.mode !== "test";
@@ -1174,7 +1192,7 @@ function arOnMove() {
 $("#arStep").onclick = () => { if (arState) setMe(moveToward(S.me, arState.p, 20), true); };
 function focusBubble(m, el) {
   arState.bubbles.forEach(b => b.el.classList.toggle("focus", b.el === el));
-  $("#acMeta").textContent = `${pad(matsOf(arState.p).indexOf(m) + 1)} — ${m.type} · ${m.author} · ${m.time}`;
+  $("#acMeta").textContent = `${pad(matsOf(arState.p).indexOf(m) + 1)} — ${m.type} · ${m.author} · ${m.time} · ♥ ${fmtLikes(likesOf(m))}`;
   $("#acNote").textContent = m.type === "text" ? `“${m.text}”` : (m.note ? `“${m.note}”` : "");
   const setS = () => { const on = S.saved.includes(m.id); $("#acSave").textContent = on ? "saved ♥" : "save ♡"; $("#acSave").classList.toggle("on", !on); };
   setS(); $("#acSave").onclick = () => { toggleSave(m.id); setS(); };
@@ -1193,7 +1211,22 @@ function arLoop() {
     const h = gotOrient ? heading : virtualHeading;
     const tilt = gotOrient ? Math.max(-40, Math.min(40, pitch - 90)) : 0;
     let anyVisible = false;
+    const fl = (W / 2) / Math.tan(rad(FOV / 2));
     for (const bb of arState.bubbles) {
+      if (bb.z) {                                                       // 3D: angle → screen through a pinhole camera
+        const rise = bb.speck ? ((t * .05 + bb.ph) % 1) * 18 : 0;      // specks slowly float upward
+        const dx = angDiff(bb.b + Math.sin(t * .23 + bb.ph) * 1.2, h), dy = bb.el3 + rise - tilt;
+        const vis = Math.abs(dx) < FOV * .7 && Math.abs(dy) < 60;
+        if (!vis) { bb.el.style.opacity = 0; if (bb.lk) bb.lk.style.opacity = 0; continue; }
+        const bob = Math.sin(t * .8 + bb.ph) * .07 / bb.z * fl;          // a gentle float: near ones move more (parallax)
+        const x = W / 2 + Math.tan(rad(dx)) * fl, y = H * .46 - Math.tan(rad(dy)) * fl + bob;
+        const px = Math.max(6, bb.r / bb.z * fl * 2), fade = Math.max(.18, Math.min(1, (16 - bb.z) / 12));
+        const st = bb.el.style; st.left = x + "px"; st.top = y + "px"; st.width = st.height = px.toFixed(1) + "px";
+        st.opacity = bb.speck ? (.35 * (1 - ((t * .05 + bb.ph) % 1))).toFixed(2) : fade.toFixed(2); st.zIndex = Math.round(1000 - bb.z * 40);
+        if (!bb.speck) { st.fontSize = Math.max(8, px * .095).toFixed(1) + "px"; anyVisible = anyVisible || Math.abs(dx) < FOV / 2; }
+        if (bb.lk) { const ls = bb.lk.style; ls.left = x + "px"; ls.top = (y + px / 2 + 8) + "px"; ls.opacity = (fade * (px > 46 ? 1 : 0)).toFixed(2); ls.zIndex = st.zIndex; }
+        continue;
+      }
       const dx = angDiff(bb.b, h);
       const x = W / 2 + dx / FOV * W, y = H * bb.yk + tilt * (H / 70) + Math.sin(t * .9 + bb.ph) * 7;
       const vis = Math.abs(dx) < FOV * .75;

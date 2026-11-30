@@ -765,3 +765,11 @@ html, body { background: var(--bg); }
 /* home-screen app on iPhone: fill the full screen, down past the home indicator */
 html.pwa, html.pwa body { height: var(--app-h, 100%); }
 html.pwa #app { bottom: auto; height: var(--app-h, 100%); }
+
+/* ---------- AR in depth ---------- */
+.arb.d3 { transition: opacity .3s, box-shadow .3s; padding: 13%; }
+.arb.d3.focus { box-shadow: inset 0 0 0 2px var(--paper), 0 0 0 5px rgba(236,231,220,.22), 0 14px 44px rgba(0,0,0,.5); }
+.arb-likes { position: absolute; transform: translateX(-50%); pointer-events: none; font-size: 10px; color: #fff; padding: 2px 7px; border-radius: 10px;
+  background: rgba(0,0,0,.38); white-space: nowrap; transition: opacity .3s; }
+.arb-speck { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.9), rgba(255,255,255,.25) 45%, rgba(255,255,255,.05) 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
