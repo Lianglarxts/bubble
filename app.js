@@ -1310,7 +1310,7 @@ function runIntro() {
   let signed = false; try { signed = sessionStorage.getItem("bubble.signed") === "1"; } catch (e) {}
   if (q.get("skip") === "1" || !el) { el && el.remove(); introFinished(); return; }
   const t = theme === "light" ? "light" : "dark";
-  el.dataset.t = t; vid.src = `assets/intro-${t}.mp4?v=25`; end.src = `assets/intro-${t}-end.jpg?v=25`;
+  el.dataset.t = t; vid.src = `assets/intro-${t}.mp4?v=26`; end.src = `assets/intro-${t}-end.jpg?v=26`;
   let held = false, timer = 0;
   const hold = () => { if (held) return; held = true; clearTimeout(timer); timer = setTimeout(next, 2000); };   // freeze on the logo ~2 s
   const next = () => { clearTimeout(timer); held = true; try { vid.pause(); } catch (e) {} if (signed) finish(); else showSignin(); };
@@ -1321,8 +1321,8 @@ function runIntro() {
   function showSignin() {
     const si = $("#signin"), r = el.getBoundingClientRect(), W = r.width, H = r.height, k = Math.max(W / 540, H / 940);
     const ox = (W - 540 * k) / 2, oy = (H - 940 * k) / 2, b = $("#siBrand").style;   // put the logo exactly where the video left it
-    b.setProperty("--cx", `${ox + 266 * k}px`); b.setProperty("--top", `${oy + 354 * k}px`); b.setProperty("--sz", `${157 * k}px`);
-    b.setProperty("--fs", `${21.5 * k}px`); b.setProperty("--gap", `${14 * k}px`);
+    b.setProperty("--cx", `${ox + 271 * k}px`); b.setProperty("--top", `${oy + 372 * k}px`); b.setProperty("--sz", `${160 * k}px`);
+    b.setProperty("--fs", `${23 * k}px`); b.setProperty("--gap", `${12 * k}px`);
     si.hidden = false;
     requestAnimationFrame(() => { $("#splash").classList.add("gone"); setTimeout(() => si.classList.add("up"), 120); });
   }
