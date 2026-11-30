@@ -755,3 +755,9 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 .ls-res.grid .g-n { font-size: 12px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ls-res.grid .g-m { font-size: 9px; }
 .ls-res.grid .ls-empty { grid-column: 1 / -1; }
+
+/* iOS: inputs below 16px make Safari zoom the whole page on focus */
+input, textarea, select { font-size: 16px !important; }
+.search input { font-size: 16px !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+#app { height: 100%; height: 100dvh; }

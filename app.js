@@ -115,7 +115,9 @@ function stampHTML(m, o = {}) {
 const blankStamp = (label, cls = "") => `<div class="stamp blank xs ${cls}"><div class="st-in" data-i="${esc(label)}"></div></div>`;
 
 /* ---------------- map ---------------- */
-const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron",
+const TOUCH = matchMedia("(pointer: coarse)").matches;
+const MAP_PR = Math.min(devicePixelRatio || 1, TOUCH ? 2 : 2);
+const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", pixelRatio: MAP_PR, maxTileCacheSize: TOUCH ? 80 : null,
   center: [S.me.lng + 80, 12], zoom: 1.3, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxZoom: 19, renderWorldCopies: false });
 map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
@@ -182,7 +184,13 @@ map.on("load", () => {
 const tintEl = document.createElement("div"); tintEl.id = "mapTint";
 map.getCanvasContainer().insertBefore(tintEl, map.getCanvas().nextSibling);
 const tint = new maplibregl.Map({ container: tintEl, style: "https://tiles.openfreemap.org/styles/positron", center: map.getCenter(), zoom: map.getZoom(),
-  interactive: false, attributionControl: false, fadeDuration: 0, renderWorldCopies: false });
+  interactive: false, attributionControl: false, fadeDuration: 0, renderWorldCopies: false, pixelRatio: MAP_PR, maxTileCacheSize: TOUCH ? 80 : null });
+/* if the phone's graphics memory gets reclaimed, bring the maps back instead of leaving them blank */
+for (const m of [map, tint]) {
+  m.on("webglcontextlost", () => { console.warn("map context lost"); });
+  m.on("webglcontextrestored", () => { try { m.resize(); m.triggerRepaint(); } catch (e) {} });
+  m.on("error", e => { if (e && e.error && /tile|fetch|load/i.test(String(e.error.message || ""))) setTimeout(() => { try { m.triggerRepaint(); } catch (er) {} }, 1500); });
+}
 const stepGeo = () => ({ type: "FeatureCollection", features: places().flatMap(p => { const n = matsOf(p).length; if (!n) return [];
   const R = 45 + n * 14; return [0, 1, 2].filter(k => k < Math.min(3, Math.ceil(n / 2))).map(k => ({ ...circleGeo(p, R * (1 - k * .3)), properties: { k } })); }) });
 function paintSteps() { try { tint.setPaintProperty("bb-steps", "fill-color", ["match", ["get", "k"], 0, C.steps[0], 1, C.steps[1], C.steps[2]]); } catch (e) {} }
@@ -365,7 +373,8 @@ function drawGrass(A, now, z, K, cx, cy, R) {
   const spd = 1.1 + wind * 2.4, amp = .1 + wind * .22;
   const paths = [new Path2D(), new Path2D(), new Path2D()], blooms = [];
   const lim = (R + H) * (R + H);
-  for (const g of GR.tufts) {
+  const busy = map.isMoving() || map.isZooming(), step = busy ? 3 : GR.tufts.length > 1600 ? 2 : 1;
+  for (let gi = 0; gi < GR.tufts.length; gi += step) { const g = GR.tufts[gi];
     const [x, y] = toScr(A, g.x, g.y); const dx = x - cx, dy = y - cy; if (dx * dx + dy * dy > lim) continue;
     const L0 = H * g.s, sway = Math.sin(spd * t - (g.x * WX.vx - g.y * WX.vy) / 38) * amp * L0 * lean;
     if (L0 > 1.6) for (let k = 0; k < g.n; k++) {
@@ -408,8 +417,10 @@ function spawnFlock() {
 }
 
 let fxLast = performance.now(), fxWasOn = false;
+let fxSkip = false;
 function fxLoop(now) {
   requestAnimationFrame(fxLoop);
+  if (TOUCH) { fxSkip = !fxSkip; if (fxSkip) return; }
   const dt = Math.min(50, now - fxLast) / 16.67, sec = dt / 60; fxLast = now;
   const z = mapReady ? map.getZoom() : 0;
   const on = !RM && !document.hidden && tintReady && z >= GLOBE_Z + 3 && !current();
