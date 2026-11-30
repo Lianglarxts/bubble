@@ -760,4 +760,8 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 input, textarea, select { font-size: 16px !important; }
 .search input { font-size: 16px !important; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-#app { height: 100%; height: 100dvh; }
+/* any gap around the app shows the app's own colour, never black */
+html, body { background: var(--bg); }
+/* home-screen app on iPhone: fill the full screen, down past the home indicator */
+html.pwa, html.pwa body { height: var(--app-h, 100%); }
+html.pwa #app { bottom: auto; height: var(--app-h, 100%); }

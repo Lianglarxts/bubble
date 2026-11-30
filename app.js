@@ -572,9 +572,10 @@ map.once("idle", () => {
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 function themeIcon() { $("#themeBtn").innerHTML = theme === "dark" ? SUN : MOON; $("#themeBtn").setAttribute("aria-label", theme === "dark" ? "switch to light" : "switch to dark"); }
-function applyTheme(t) {
+try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", e => { let saved = null; try { saved = localStorage.getItem("bubble.theme"); } catch (er) {} if (!saved) applyTheme(e.matches ? "light" : "dark", false); }); } catch (e) {}
+function applyTheme(t, persist = true) {
   theme = t; C = PAL[t]; document.documentElement.dataset.theme = t;
-  try { localStorage.setItem("bubble.theme", t); } catch (e) {}
+  if (persist) try { localStorage.setItem("bubble.theme", t); } catch (e) {}
   const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.content = t === "dark" ? "#0A0A0B" : "#F1EEE7";
   if (mapReady) { restyle(); syncTint(); for (const m of [map, tint]) try { m.setPaintProperty("reach-fill", "fill-color", C.reach); m.setPaintProperty("reach-line", "line-color", C.reach); } catch (e) {} }
   themeIcon();
