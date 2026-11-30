@@ -188,7 +188,7 @@ function syncTint() {
   if (!tintReady) return;
   tint.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() });
   const w = map.getCanvas().clientWidth, h = map.getCanvas().clientHeight;
-  const cx = w / 2, cy = h * .48, R = Math.min(w * .46, h * .3);
+  const cx = w / 2, cy = h * .45, R = Math.min(w * .46, h * .3);
   tintEl.style.clipPath = `circle(${R.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
   const lat = map.getCenter().lat, mpp = 40075016.686 * Math.cos(rad(lat)) / (512 * Math.pow(2, map.getZoom()));
   const m = Math.round(R * mpp / 10) * 10;
