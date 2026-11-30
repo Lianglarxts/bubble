@@ -15,7 +15,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css">
-<link rel="stylesheet" href="styles.css?v=28">
+<link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
 <div id="app">
@@ -211,14 +211,14 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 
   <!-- ME (calendar) -->
   <section id="me" class="screen" hidden>
-    <header class="topbar sticky"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><button class="tag mono" id="meName"></button><input id="meNameInput" class="tag mono" hidden maxlength="20"><span class="spacer"></span><button class="round" id="meNext" aria-label="next month">›</button></header>
-    <div class="hero">
-      <div class="cascade" id="meCascade"></div>
-      <div class="hero-title"><span class="mono soft" id="meYear"></span><h1 class="h1" id="meMonth"></h1></div>
+    <header class="topbar sticky"><button class="round" data-back aria-label="back">‹</button><span class="spacer"></span><button class="tag mono" id="meName"></button><input id="meNameInput" class="tag mono" hidden maxlength="20"><span class="spacer"></span><button class="round view-tog" id="meView" aria-label="switch gallery or calendar"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="15" height="14" rx="2"/><path d="M2.5 8h15M6.5 1.8v3.4M13.5 1.8v3.4"/></svg></button></header>
+    <div class="me-stats"><span class="mono soft" id="meStats"></span></div>
+    <div id="meGal" class="gal"></div>
+    <div id="meCalWrap" hidden>
+      <div class="cal-nav"><button class="round" id="mePrev" aria-label="previous month">‹</button><span class="mono" id="meMonthLbl"></span><button class="round" id="meNext" aria-label="next month">›</button></div>
+      <div class="cal-head" id="calHead"></div>
+      <div class="cal" id="cal"></div>
     </div>
-    <div class="cal-head" id="calHead"></div>
-    <div class="cal" id="cal"></div>
-    <div class="metarow"><span class="mono soft" id="meStats"></span><button class="mono soft" id="mePrev">‹ prev month</button></div>
     <div class="endspace"></div>
     <div class="dock in-screen"><div class="seg float" id="meTabs"><button data-t="saved">saved</button><button data-t="mine">my archive</button></div></div>
   </section>
@@ -228,7 +228,7 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
   <div id="ripple"></div>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="data.js?v=28"></script>
-<script src="app.js?v=28"></script>
+<script src="data.js?v=29"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>

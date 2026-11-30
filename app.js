@@ -222,7 +222,7 @@ function syncTint() {
   const m = Math.round(R * mpp / 10) * 10;
   walkTag.textContent = map.getZoom() < GLOBE_Z ? `the world · ${fmtN(worldTotal())} bubbles floating` : `${m >= 1000 ? (m / 1000).toFixed(1) + " km" : m + " m"} around · ${Math.max(1, Math.round(m / 80))} min walk`;
   walkTag.style.transform = `translate(${cx.toFixed(0)}px, ${(cy - R - 10).toFixed(0)}px) translate(-50%, -100%)`;
-  placeFx();
+  placeFx(); updLocate();
 }
 map.on("move", syncTint); map.on("resize", () => { tint.resize(); setCirclePadding(map); setCirclePadding(tint); fitGlobe(); syncTint(); });
 
@@ -1265,15 +1265,45 @@ function meItems() {
   if (meTab === "saved") return S.saved.map(matById).filter(Boolean).map(m => ({ m, d: new Date(S.savedAt[m.id] || dateOf(m)) }));
   return myMats().map(m => ({ m, d: dateOf(m) }));
 }
+let meView = "gallery";
+const GRID_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><rect x="2" y="2" width="4.5" height="4.5" rx="1"/><rect x="7.75" y="2" width="4.5" height="4.5" rx="1"/><rect x="13.5" y="2" width="4.5" height="4.5" rx="1"/><rect x="2" y="7.75" width="4.5" height="4.5" rx="1"/><rect x="7.75" y="7.75" width="4.5" height="4.5" rx="1"/><rect x="13.5" y="7.75" width="4.5" height="4.5" rx="1"/><rect x="2" y="13.5" width="4.5" height="4.5" rx="1"/><rect x="7.75" y="13.5" width="4.5" height="4.5" rx="1"/><rect x="13.5" y="13.5" width="4.5" height="4.5" rx="1"/></g></svg>', CAL_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="15" height="14" rx="2"/><path d="M2.5 8h15M6.5 1.8v3.4M13.5 1.8v3.4"/></svg>';
 function renderMe(slide) {
-  const y = meMonth.getFullYear(), mo = meMonth.getMonth();
   $("#meName").textContent = `${S.name} · edit`;
-  $("#meYear").textContent = `${y} · ${meTab === "saved" ? "saved" : "my archive"}`;
-  $("#meMonth").textContent = MONTHS_L[mo];
-  const all = meItems(), inMonth = all.filter(x => x.d.getFullYear() === y && x.d.getMonth() === mo).sort((a, b) => a.d - b.d);
+  const all = meItems().sort((a, b) => b.d - a.d);
+  const visited = new Set(S.saved.map(id => (matById(id) || {}).place).concat(myMats().map(m => m.place)));
+  $("#meStats").textContent = `${S.saved.length} saved · ${myMats().length} left · ${visited.size} places`;
+  $$("#meTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === meTab));
+  const gal = meView === "gallery";
+  $("#meGal").hidden = !gal; $("#meCalWrap").hidden = gal;
+  $("#meView").innerHTML = gal ? CAL_ICON : GRID_ICON; $("#meView").setAttribute("aria-label", gal ? "show calendar" : "show gallery");
+  if (gal) renderGallery(all, slide); else renderCal(all, slide);
+}
+/* gallery: everything, newest first, grouped by month so you can still see when */
+function renderGallery(all, slide) {
+  const g = $("#meGal"); g.innerHTML = "";
+  if (!all.length) { g.innerHTML = `<p class="gal-empty mono soft">${meTab === "saved" ? "nothing saved yet · tap ♡ on something you find" : "nothing left yet · tap + on the map to leave something"}</p>`; return; }
+  const ids = all.map(x => x.m.id); let k = 0, cur = "";
+  let grid = null;
+  for (const x of all) {
+    const key = x.d.getFullYear() + "-" + x.d.getMonth();
+    if (key !== cur) {
+      cur = key; const n = all.filter(y => y.d.getFullYear() === x.d.getFullYear() && y.d.getMonth() === x.d.getMonth()).length;
+      g.insertAdjacentHTML("beforeend", `<div class="gal-month mono"><span>${MONTHS_L[x.d.getMonth()]} ${x.d.getFullYear()}</span><span class="soft">${n}</span></div>`);
+      grid = document.createElement("div"); grid.className = "gal-grid"; g.appendChild(grid);
+    }
+    const c = document.createElement("button"); c.className = "gal-cell";
+    c.innerHTML = stampHTML(x.m, { size: "md", style: `animation-delay:${Math.min(k++, 18) * 35}ms` }) + `<span class="gal-d mono">${x.d.getDate()}</span>`;
+    const i = ids.indexOf(x.m.id); c.onclick = () => openViewer(ids, i, c.querySelector(".stamp"));
+    grid.appendChild(c);
+  }
+  if (slide) { g.classList.remove("slide-l", "slide-r"); void g.offsetWidth; g.classList.add(slide > 0 ? "slide-l" : "slide-r"); }
+}
+/* calendar: the same things, by day */
+function renderCal(all, slide) {
+  const y = meMonth.getFullYear(), mo = meMonth.getMonth();
+  $("#meMonthLbl").textContent = `${MONTHS_L[mo]} ${y}`;
+  const inMonth = all.filter(x => x.d.getFullYear() === y && x.d.getMonth() === mo).sort((a, b) => a.d - b.d);
   const ids = inMonth.map(x => x.m.id);
-  buildCascade($("#meCascade"), inMonth.map(x => x.m).reverse(), false);
-  $("#meCascade").onclick = () => { if (ids.length) openViewer(ids, 0, $("#cal .stamp")); };
   $("#calHead").innerHTML = ["s","m","t","w","t","f","s"].map(d => `<span>${d}</span>`).join("");
   const cal = $("#cal"); cal.innerHTML = "";
   const first = new Date(y, mo, 1).getDay(), days = new Date(y, mo + 1, 0).getDate(), today = new Date();
@@ -1291,10 +1321,8 @@ function renderMe(slide) {
     cal.appendChild(c);
   }
   if (slide) { cal.classList.remove("slide-l", "slide-r"); void cal.offsetWidth; cal.classList.add(slide > 0 ? "slide-l" : "slide-r"); }
-  const visited = new Set(S.saved.map(id => (matById(id) || {}).place).concat(myMats().map(m => m.place)));
-  $("#meStats").textContent = `${S.saved.length} saved · ${myMats().length} left · ${visited.size} places`;
-  $$("#meTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === meTab));
 }
+$("#meView").onclick = () => { meView = meView === "gallery" ? "calendar" : "gallery"; vib(6); renderMe(0); };
 views.me = () => { $("#meName").hidden = false; $("#meNameInput").hidden = true; renderMe(0); };
 $$("#meTabs button").forEach(b => b.onclick = () => { if (meTab === b.dataset.t) return; meTab = b.dataset.t; renderMe(meTab === "mine" ? 1 : -1); });
 $("#meNext").onclick = () => { meMonth = new Date(meMonth.getFullYear(), meMonth.getMonth() + 1, 1); renderMe(1); };
@@ -1304,6 +1332,18 @@ const saveName = () => { const inp = $("#meNameInput"); if (inp.hidden) return; 
 $("#meNameInput").addEventListener("blur", saveName);
 $("#meNameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
 
+/* ---------------- back to me: shows when your own pin has left the colour circle ---------------- */
+const locEl = document.createElement("button"); locEl.id = "meLocate"; locEl.className = "round"; locEl.setAttribute("aria-label", "back to my location");
+locEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.6 3.4a.9.9 0 0 0-1-.2L3.9 9.8a.9.9 0 0 0 .1 1.7l6.6 1.9 1.9 6.6a.9.9 0 0 0 1.7.1l6.6-15.7a.9.9 0 0 0-.2-1z"/></svg>' + '<span class="mono">me</span>';
+mapEl.appendChild(locEl);
+for (const ev of ["pointerdown", "mousedown", "touchstart", "dblclick"]) locEl.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+function updLocate() {
+  const { cx, cy, R } = circleBox(), p = map.project([S.me.lng, S.me.lat]);
+  const away = map.getZoom() >= GLOBE_Z && Math.hypot(p.x - cx, p.y - cy) > R - 6;
+  locEl.classList.toggle("show", away);
+  locEl.style.transform = `translate(${(cx + R * .76 - 22).toFixed(0)}px, ${(cy + R * .76 - 22).toFixed(0)}px)`;
+}
+locEl.onclick = e => { e.stopPropagation(); vib(8); map.flyTo({ center: [S.me.lng, S.me.lat], zoom: Math.max(map.getZoom(), 15.2), duration: 900, essential: true }); };
 /* ---------------- intro: logo animation → sign in → map ---------------- */
 function runIntro() {
   const el = $("#intro"), vid = $("#splashVid"), end = $("#splashEnd"), q = new URLSearchParams(location.search);
