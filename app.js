@@ -120,7 +120,7 @@ const PAL = {
            steps: ["#A0CBBB", "#7CB7A8", "#549C92"], reach: "#151515", tuft: "#9A968E" } };
 let theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
 let C = PAL[theme];
-const WALK = 600; // metres: the coloured bubble around you
+const WALK = 450; // metres: the coloured bubble around you
 function restyleMap(m, P, inside) {
   for (const l of m.getStyle().layers) {
     const id = l.id, sl = l["source-layer"] || "";
@@ -173,7 +173,7 @@ function paintSteps() { try { tint.setPaintProperty("bb-steps", "fill-color", ["
 function refreshSteps() { const src = tintReady && tint.getSource("bb-steps"); if (src) src.setData(stepGeo()); }
 tint.on("load", () => {
   restyleMap(tint, C.in, true);
-  const firstRoad = tint.getStyle().layers.find(l => l["source-layer"] === "transportation");
+  const firstRoad = tint.getStyle().layers.find(l => l["source-layer"] === "water" || l["source-layer"] === "waterway" || l["source-layer"] === "transportation");
   tint.addSource("bb-steps", { type: "geojson", data: stepGeo() });
   tint.addLayer({ id: "bb-steps", type: "fill", source: "bb-steps", paint: { "fill-color": C.steps[0] } }, firstRoad && firstRoad.id);
   tint.addSource("reach", { type: "geojson", data: circleGeo(S.me, REACH) });
