@@ -162,7 +162,9 @@ function restyleMap(m, P, inside) {
   }
 }
 let tintReady = false;
-function restyle() { restyleMap(map, C.out, false); if (tintReady) { restyleMap(tint, C.in, true); paintSteps(); paintGlobe(); remakeGrass(); } }
+function restyle() { restyleMap(map, C.out, false); if (tintReady) { restyleMap(tint, C.in, true); paintSteps(); paintGlobe(); paintBld(); remakeGrass(); } }
+/* our own building outlines for the demo area (OpenStreetMap), so every building can have its own soft colour; elsewhere the tile buildings show by height */
+function paintBld() { try { tint.setPaintProperty("bb-bld", "fill-color", ["match", ["get", "k"], ...C.bld.slice(1).flatMap((v, i) => [i + 1, v]), C.bld[0]]); } catch (e) {} }
 function paintGlobe() { try {
   tint.setPaintProperty("bb-world", "circle-color", C.dot); tint.setPaintProperty("bb-world", "circle-stroke-color", C.dotRing); } catch (e) {} }
 const circleGeo = (c, r) => { const pts = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; pts.push([c.lng + r / (111320 * Math.cos(rad(c.lat))) * Math.cos(a), c.lat + r / 110540 * Math.sin(a)]); } return { type: "Feature", geometry: { type: "Polygon", coordinates: [pts] } }; };
@@ -190,6 +192,10 @@ tint.on("load", () => {
   setCirclePadding(tint);
   restyleMap(tint, C.in, true);
   addGrass();
+  { const L = tint.getStyle().layers, bi = L.findIndex(l => l["source-layer"] === "building" && l.type === "fill");
+    tint.addSource("bb-bld", { type: "geojson", data: "assets/buildings.json?v=21", tolerance: .25 });
+    tint.addLayer({ id: "bb-bld", type: "fill", source: "bb-bld", minzoom: 13, paint: { "fill-color": C.bld[0] } }, bi >= 0 && L[bi + 1] ? L[bi + 1].id : undefined);
+    paintBld(); }
   tint.addSource("bb-world", { type: "geojson", data: worldGeo() });
   tint.addLayer({ id: "bb-world", type: "circle", source: "bb-world",
     paint: { "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 2.2, 40, 5.5], "circle-color": C.dot, "circle-stroke-color": C.dotRing, "circle-stroke-width": 1,
