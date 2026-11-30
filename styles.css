@@ -541,3 +541,7 @@ html.mock[data-theme="light"] .mock-side .mk { color: #151515; }
 .globe .globe-hint { opacity: 1; transform: none; pointer-events: auto; }
 #app.globe #dock, #app.globe .microrow.bottom { opacity: 0; transform: translateY(24px); pointer-events: none; }
 #dock, .microrow.bottom { transition: opacity .4s, transform .4s var(--spring); }
+
+/* empty dock: nothing picked yet */
+.pill-thumb.empty { background: transparent !important; border: 1px dashed var(--pill-soft); display: grid; place-items: center;
+  font: 13px "DM Mono", monospace; color: var(--pill-soft); }

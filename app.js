@@ -154,7 +154,6 @@ function restyleMap(m, P, inside) {
 let tintReady = false;
 function restyle() { restyleMap(map, C.out, false); if (tintReady) { restyleMap(tint, C.in, true); paintSteps(); paintGlobe(); } }
 function paintGlobe() { try {
-  tint.setPaintProperty("bb-arcs", "line-color", ["case", ["get", "mine"], C.arcMine, C.arc]);
   tint.setPaintProperty("bb-world", "circle-color", C.dot); tint.setPaintProperty("bb-world", "circle-stroke-color", C.dotRing); } catch (e) {} }
 const circleGeo = (c, r) => { const pts = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; pts.push([c.lng + r / (111320 * Math.cos(rad(c.lat))) * Math.cos(a), c.lat + r / 110540 * Math.sin(a)]); } return { type: "Feature", geometry: { type: "Polygon", coordinates: [pts] } }; };
 let mapReady = false;
@@ -180,10 +179,6 @@ tint.on("load", () => {
   try { tint.setProjection({ type: "globe" }); tint.setSky({ "atmosphere-blend": 0 }); } catch (e) {}
   setCirclePadding(tint);
   restyleMap(tint, C.in, true);
-  tint.addSource("bb-arcs", { type: "geojson", data: arcGeo() });
-  tint.addLayer({ id: "bb-arcs", type: "line", source: "bb-arcs", layout: { "line-cap": "round" },
-    paint: { "line-color": ["case", ["get", "mine"], C.arcMine, C.arc], "line-width": ["case", ["get", "mine"], 1.4, .8],
-      "line-opacity": ["interpolate", ["linear"], ["zoom"], 3, .9, 6, 0] } });
   tint.addSource("bb-world", { type: "geojson", data: worldGeo() });
   tint.addLayer({ id: "bb-world", type: "circle", source: "bb-world",
     paint: { "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 2.2, 40, 5.5], "circle-color": C.dot, "circle-stroke-color": C.dotRing, "circle-stroke-width": 1,
@@ -340,9 +335,20 @@ function select(pid, fly) {
   vib(8);
 }
 function updateDock(animate) {
-  if (!selPid || !placeById(selPid)) selPid = nearestPlace().id;
+  const th = $("#dockThumb");
+  if (!selPid || !placeById(selPid)) {
+    selPid = null;
+    const n = places().filter(p => dist(S.me, p) <= 1000).length;
+    th.style.backgroundImage = ""; th.classList.remove("sealed"); th.classList.add("empty"); th.textContent = n;
+    $("#dockTitle").textContent = "pick a bubble";
+    $("#dockSub").textContent = n ? `${n} within 1 km · tap a pin or ⌃ to choose` : "tap a pin or ⌃ to choose";
+    $("#dockAr").classList.remove("live"); $("#dockPill").classList.add("empty");
+    if (animate) { const t = $("#dockMain .pill-txt"); t.classList.remove("swap"); void t.offsetWidth; t.classList.add("swap"); }
+    return;
+  }
+  th.classList.remove("empty"); th.textContent = ""; $("#dockPill").classList.remove("empty");
   const p = placeById(selPid), ms = matsOf(p), near = isNear(p), d = dist(S.me, p);
-  const th = $("#dockThumb"); const img = firstImage(p);
+  const img = firstImage(p);
   th.style.backgroundImage = img ? `url('${img}')` : ""; th.classList.toggle("sealed", !near);
   $("#dockTitle").textContent = p.name;
   $("#dockSub").textContent = near ? `${ms.length} thing${ms.length === 1 ? "" : "s"} · open` : `${ms.length} sealed · ${fmtD(d)}`;
@@ -361,8 +367,8 @@ const onMove = () => refreshPins();
 map.on("moveend", onMove);
 
 /* dock */
-$("#dockMain").onclick = () => openPlace(placeById(selPid));
-$("#dockAr").onclick = () => openAR(placeById(selPid));
+$("#dockMain").onclick = () => { if (!selPid) { toggleList(); return; } openPlace(placeById(selPid)); };
+$("#dockAr").onclick = () => openAR(placeById(selPid) || nearestPlace());
 $("#dockChev").onclick = e => { e.stopPropagation(); toggleList(); };
 function toggleList(force) {
   const pill = $("#dockPill"), open = force ?? !pill.classList.contains("open");
@@ -405,6 +411,7 @@ mapEl.addEventListener("contextmenu", e => e.preventDefault());
 map.on("click", e => {
   toggleList(false);
   if (map.getZoom() < GLOBE_Z && !current()) { diveIn(); return; }
+  if (!current() && selPid) { selPid = null; refreshPins(); updateDock(true); }
   if (current() && current().id === "teleport" && S.mode === "test") teleportTo({ lat: e.lngLat.lat, lng: e.lngLat.lng }, e.originalEvent.clientX, e.originalEvent.clientY);
 });
 
@@ -1003,7 +1010,7 @@ $("#meNameInput").addEventListener("blur", saveName);
 $("#meNameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
 
 /* ---------------- boot ---------------- */
-selPid = nearestPlace().id;
+selPid = null;
 refresh();
 if (S.mode === "gps") startGPS();
 window.addEventListener("resize", () => map.resize());
