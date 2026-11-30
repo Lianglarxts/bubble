@@ -121,7 +121,7 @@ const mapEl = $("#map");
 const PAL = {
   dark:  { out: { land: "#0A0A0B", landuse: "#0A0A0B", green: "#0C0E0D", wood: "#0C0E0D", water: "#1B3350", road: "#34343A", minor: "#202024", building: "#0A0A0B" },
            in:  { land: "#16231F", landuse: "#1F3A37", green: "#24392B", wood: "#2A4231", water: "#1F3D60", road: "#0A0A0B", minor: "#0A0A0B", building: "#2C5E54" },
-           bld: ["#2C5E54", "#34507A", "#6E5340", "#66475A", "#5F5A36", "#4B4670"], steps: ["#244842", "#2C5E54", "#3A796C"], reach: "#ECE7DC", tuft: "#55555C", arc: "#A9C4E6", arcMine: "#EE8A5E", dot: "#ECE7DC", dotRing: "#0A0A0B" },
+           bld: ["#2C5E54", "#34507A", "#6E5340", "#66475A", "#5C5838", "#4B4670"], steps: ["#244842", "#2C5E54", "#3A796C"], reach: "#ECE7DC", tuft: "#55555C", arc: "#A9C4E6", arcMine: "#EE8A5E", dot: "#ECE7DC", dotRing: "#0A0A0B" },
   light: { out: { land: "#F1EEE7", landuse: "#F1EEE7", green: "#ECEAE0", wood: "#ECEAE0", water: "#9FBBDD", road: "#BDB9B0", minor: "#D8D4CB", building: "#F1EEE7" },
            in:  { land: "#DCE8DC", landuse: "#BFD8C2", green: "#CFD59F", wood: "#B9C78E", water: "#9FBBDD", road: "#FFFFFF", minor: "#FFFFFF", building: "#7CB7A8" },
            bld: ["#7CB7A8", "#93B4DC", "#EDB892", "#EBADBA", "#E8D58E", "#B9ACDD"], steps: ["#A0CBBB", "#7CB7A8", "#549C92"], reach: "#151515", tuft: "#9A968E", arc: "#2C5BA0", arcMine: "#D9623A", dot: "#151515", dotRing: "#FFFFFF" } };
@@ -142,7 +142,7 @@ function restyleMap(m, P, inside) {
         else if (/wood|forest/.test(id) || sl === "landcover") c = P.wood;
         else if (sl === "building") c = P.building;
         if (inside && sl === "building" && C.bld) {   // each building gets its own soft colour, picked from its id (or height) so it never flickers
-          const k = ["%", ["floor", ["to-number", ["coalesce", ["id"], ["*", ["coalesce", ["get", "render_height"], 0], 7]], 0]], C.bld.length];
+          const k = ["%", ["floor", ["/", ["to-number", ["coalesce", ["id"], ["*", ["coalesce", ["get", "render_height"], 0], 70]], 0], 10]], C.bld.length];
           c = ["match", k, ...C.bld.slice(1).flatMap((v, i) => [i + 1, v]), C.bld[0]];
         }
         m.setPaintProperty(id, "fill-color", c); m.setPaintProperty(id, "fill-outline-color", c); m.setPaintProperty(id, "fill-opacity", 1);
