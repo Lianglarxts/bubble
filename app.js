@@ -144,7 +144,7 @@ const PAL_X = {
            steps: ["#2F4A36", "#3A5A40", "#466A4A"], rim: "#9DB57E" },
 };
 { const px = new URLSearchParams(location.search).get("pal");
-  if (PAL_X[px]) { const base = PAL[px === "night" ? "dark" : "light"]; PAL[px === "night" ? "dark" : "light"] = Object.assign({}, base, PAL_X[px], { wob: true }); } }
+  if (PAL_X[px]) { const base = PAL[px === "night" ? "dark" : "light"]; PAL[px === "night" ? "dark" : "light"] = Object.assign({}, base, PAL_X[px], { wob: !new URLSearchParams(location.search).has("round") }); } }
 let C = PAL[theme];
 const WALK = 450; // metres: the coloured bubble around you
 function restyleMap(m, P, inside) {
