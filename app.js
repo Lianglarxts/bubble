@@ -1197,7 +1197,7 @@ function toggleSave(mid) {
 }
 
 /* ---------------- AR ---------------- */
-let arStream = null, arRaf = null, heading = null, pitch = 90, gotOrient = false, arState = null, virtualHeading = 0;
+let arStream = null, arRaf = null, heading = null, pitch = 90, gotOrient = false, arState = null, virtualHeading = 0, virtualPitch = 0, arGrab = null;
 function onOrient(e) {
   let h = null;
   if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;
@@ -1238,6 +1238,7 @@ views.ar = ({ pid, focus }) => {
   if (!arRaf) arLoop();
   setTimeout(() => { if (arState && !gotOrient) { $("#arHint").textContent = "drag to look around"; setTimeout(() => $("#arHint").textContent = "", 2500); } }, 1500);
 };
+const k3 = i => (i % 3 === 1 ? (i % 2 ? .35 : -.35) : 0);   // a third of the bubbles slowly drift around you
 function buildBubbles() {
   const { p } = arState, ms = matsOf(p), open = isNear(p), field = $("#arField");
   arState.open = open; field.innerHTML = ""; arState.bubbles = [];
@@ -1251,8 +1252,10 @@ function buildBubbles() {
       const k = fIdx >= 0 ? (i - fIdx + n) % n : i, hs = hashNum(m.id);
       // first few sit in front of you, the rest wrap around further out
       b = h0 + (k === 0 ? 0 : (k % 2 ? 1 : -1) * (7 + Math.ceil(k / 2) * 13 + hash2(hs, 3, 23) * 9));
-      el3 = k === 0 ? 2 : -26 + hash2(hs, 1, 21) * 60;                       // degrees above / below eye level
-      z = k === 0 ? 2.6 : 2.8 + hash2(hs, 2, 22) * 9;               // metres away: 2.8 … 11.8
+      const hv = hash2(hs, 1, 21);                                    // degrees above / below eye level: a few low, many around you, some way up
+      el3 = k === 0 ? 2 : hv < .2 ? -32 + hv * 100 : hv < .62 ? -10 + (hv - .2) * 70 : 20 + (hv - .62) * 140;
+      z = k === 0 ? 2.6 : 2.4 + Math.pow(hash2(hs, 2, 22), 1.4) * 13;  // metres away: 2.4 … 15.4, more of them near
+      b += (el3 > 30 ? hash2(hs, 4, 24) * 40 - 20 : 0);               // the high ones spread out across the sky
       r = .2 + .62 * Math.sqrt(Math.min(1, likes / 3000));           // loved things are physically bigger
       size = 0;
     }
@@ -1262,18 +1265,19 @@ function buildBubbles() {
     if (open && m.type === "photo") el.style.backgroundImage = `url('${m.src}')`;
     if (open && m.type === "text") el.textContent = m.text.length > 60 ? m.text.slice(0, 58) + "…" : m.text;
     if (open && m.type === "voice") el.textContent = "▷ voice";
-    if (open) el.onclick = () => focusBubble(m, el);
+    if (open) el.addEventListener("pointerdown", ev => arGrabStart(ev, m, el));
     el.animate([{ transform: "translate(-50%,-50%) scale(.3)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 1 }], { duration: 600, delay: i * 70, easing: "cubic-bezier(.2,.9,.25,1.2)", fill: "backwards" });
     field.appendChild(el);
     let lk = null;
     if (open && likes >= 150) { lk = document.createElement("span"); lk.className = "arb-likes mono"; lk.textContent = "♥ " + fmtLikes(likes); field.appendChild(lk); }
-    arState.bubbles.push({ el, lk, b, yk, ph: i * 1.7, m, el3, z, r });
+    const ind = open ? Object.assign(document.createElement("i"), { className: "arb-edge" }) : null; if (ind) field.appendChild(ind);
+    arState.bubbles.push({ el, lk, ind, b, yk, ph: i * 1.7, m, el3, z, r, vb: 0, ve: 0, drift: open && k3(i) });
   });
   // far-off specks drifting up behind everything, for depth
-  if (open) for (let j = 0; j < 22; j++) {
+  if (open) for (let j = 0; j < 30; j++) {
     const sp = document.createElement("i"); sp.className = "arb-speck"; field.appendChild(sp);
     const hs = hashNum(arState.p.id);
-    arState.bubbles.push({ el: sp, speck: true, b: h0 + hash2(j, hs, 31) * 240 - 120, el3: -20 + hash2(j, hs, 32) * 60, z: 14 + hash2(j, hs, 33) * 16, r: .14 + hash2(j, hs, 34) * .2, ph: j * 2.3 });
+    arState.bubbles.push({ el: sp, speck: true, b: h0 + hash2(j, hs, 31) * 300 - 150, el3: -25 + hash2(j, hs, 32) * 105, z: 14 + hash2(j, hs, 33) * 16, r: .14 + hash2(j, hs, 34) * .2, ph: j * 2.3 });
   }
   $("#arStatus").textContent = open ? `ar · ${ms.length} open ●` : "ar · sealed ○";
   $("#arSealed").hidden = open;
@@ -1305,22 +1309,52 @@ function focusBubble(m, el) {
   const c = $("#arCard"); c.hidden = true; void c.offsetWidth; c.hidden = false;
   if (m.type === "voice") playVoice(m);
 }
-(() => { let sx = null; const f = $("#arField");
-  f.addEventListener("pointerdown", e => { if (!gotOrient) sx = e.clientX; });
-  f.addEventListener("pointermove", e => { if (sx != null) { virtualHeading = (virtualHeading - (e.clientX - sx) * .15 + 360) % 360; sx = e.clientX; } });
-  ["pointerup", "pointercancel"].forEach(t => f.addEventListener(t, () => sx = null)); })();
+(() => { let sx = null, sy = null; const f = $("#arField");
+  f.addEventListener("pointerdown", e => { if (arGrab) return; if (!gotOrient) { sx = e.clientX; sy = e.clientY; } });
+  window.addEventListener("pointermove", e => {
+    if (arGrab) { arGrabMove(e); return; }
+    if (sx != null) { virtualHeading = (virtualHeading - (e.clientX - sx) * .15 + 360) % 360; virtualPitch = Math.max(-35, Math.min(80, virtualPitch + (e.clientY - sy) * .15)); sx = e.clientX; sy = e.clientY; } });
+  ["pointerup", "pointercancel"].forEach(t => window.addEventListener(t, e => { if (arGrab) arGrabEnd(e); sx = sy = null; })); })();
+/* grab a bubble and move it through the air; let go and it drifts on a little */
+function arFl() { const f = $("#arField"); return (f.clientWidth / 2) / Math.tan(rad(31)); }
+function arGrabStart(e, m, el) {
+  if (!arState) return; const bb = arState.bubbles.find(x => x.el === el); if (!bb) return;
+  e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (er) {}
+  arGrab = { bb, m, el, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: false, vb: 0, ve: 0 };
+  bb.vb = bb.ve = 0; el.classList.add("grabbed");
+}
+function arGrabMove(e) {
+  const g = arGrab, fl = arFl(), now = performance.now(), dt = Math.max(8, now - g.t);
+  if (!g.moved && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 7) return;
+  if (!g.moved) { g.moved = true; vib(6); }
+  const db = (e.clientX - g.x) / fl * 57.3, de = -(e.clientY - g.y) / fl * 57.3;   // screen pixels → degrees around you at this distance
+  g.bb.b += db; g.bb.el3 = Math.max(-40, Math.min(85, g.bb.el3 + de));
+  g.vb = g.vb * .5 + db / dt * 16 * .5; g.ve = g.ve * .5 + de / dt * 16 * .5;
+  g.x = e.clientX; g.y = e.clientY; g.t = now;
+}
+function arGrabEnd() {
+  const g = arGrab; arGrab = null; g.el.classList.remove("grabbed");
+  if (!g.moved) { focusBubble(g.m, g.el); return; }
+  g.bb.vb = Math.max(-4, Math.min(4, g.vb)); g.bb.ve = Math.max(-4, Math.min(4, g.ve));   // fling: it keeps floating, slowing down
+}
 function arLoop() {
   const f = $("#arField"), W = f.clientWidth, H = f.clientHeight, FOV = 62, t = performance.now() / 1000;
   if (arState) {
     const h = gotOrient ? heading : virtualHeading;
-    const tilt = gotOrient ? Math.max(-40, Math.min(40, pitch - 90)) : 0;
+    const tilt = gotOrient ? Math.max(-45, Math.min(85, pitch - 90)) : virtualPitch;
     let anyVisible = false;
     const fl = (W / 2) / Math.tan(rad(FOV / 2));
     for (const bb of arState.bubbles) {
       if (bb.z) {                                                       // 3D: angle → screen through a pinhole camera
         const rise = bb.speck ? ((t * .05 + bb.ph) % 1) * 18 : 0;      // specks slowly float upward
+        if (!bb.speck && (!arGrab || arGrab.bb !== bb)) {               // flung bubbles glide to a stop; a few drift slowly round you
+          bb.b += bb.vb + (bb.drift || 0) * .016; bb.el3 = Math.max(-40, Math.min(85, bb.el3 + bb.ve)); bb.vb *= .94; bb.ve *= .94; }
         const dx = angDiff(bb.b + Math.sin(t * .23 + bb.ph) * 1.2, h), dy = bb.el3 + rise - tilt;
-        const vis = Math.abs(dx) < FOV * .7 && Math.abs(dy) < 60;
+        const vis = Math.abs(dx) < FOV * .7 && Math.abs(dy) < 52;
+        if (bb.ind) {                                                    // off screen? a small dot at the edge points to it
+          const off = !(Math.abs(dx) < FOV / 2 && Math.abs(dy) < 38), is = bb.ind.style;
+          if (off) { const a = Math.atan2(-dy, dx), ex = Math.cos(a), ey = Math.sin(a), k = Math.min((W / 2 - 18) / Math.abs(ex || 1e-6), (H / 2 - 70) / Math.abs(ey || 1e-6));
+            is.left = (W / 2 + ex * k) + "px"; is.top = (H * .5 + ey * k) + "px"; is.opacity = Math.max(.25, .8 - bb.z / 30).toFixed(2); } else is.opacity = 0; }
         if (!vis) { bb.el.style.opacity = 0; if (bb.lk) bb.lk.style.opacity = 0; continue; }
         const bob = Math.sin(t * .8 + bb.ph) * .07 / bb.z * fl;          // a gentle float: near ones move more (parallax)
         const x = W / 2 + Math.tan(rad(dx)) * fl, y = H * .46 - Math.tan(rad(dy)) * fl + bob;
