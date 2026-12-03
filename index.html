@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0A0A0B">
 <script>(function(){var d=document.documentElement,sys=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark",t=sys;
-try{t=localStorage.getItem("bubble.theme")||sys}catch(e){}d.dataset.theme=t;
+try{t=localStorage.getItem("bubble.theme")||sys}catch(e){}var Q=new URLSearchParams(location.search);if(Q.get("theme"))t=Q.get("theme");if(Q.has("shot"))d.classList.add("framed","shot");d.dataset.theme=t;
 var sa=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches;
 if(sa){d.classList.add("pwa");var fit=function(){var h=Math.max(screen.height,screen.width)===screen.height?screen.height:screen.width;d.style.setProperty("--app-h",Math.max(innerHeight,h)+"px")};fit();addEventListener("resize",fit)}})();</script>
 <script>(function(){var d=document.documentElement,q=new URLSearchParams(location.search),inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
@@ -16,14 +16,14 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 <meta name="apple-mobile-web-app-title" content="Bubbles">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=52">
-<link rel="icon" type="image/png" href="assets/icon-192.png?v=52">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=54">
+<link rel="icon" type="image/png" href="assets/icon-192.png?v=54">
 <title>bubble</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css">
-<link rel="stylesheet" href="styles.css?v=52">
+<link rel="stylesheet" href="styles.css?v=54">
 </head>
 <body>
 <div id="app">
@@ -245,8 +245,8 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
   <div id="ripple"></div>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="data.js?v=52"></script>
-<script src="data-more.js?v=52"></script>
-<script src="app.js?v=52"></script>
+<script src="data.js?v=54"></script>
+<script src="data-more.js?v=54"></script>
+<script src="app.js?v=54"></script>
 </body>
 </html>

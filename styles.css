@@ -799,3 +799,8 @@ html.pwa #app { bottom: auto; height: var(--app-h, 100%); }
 .nav-btn { height: 44px; padding: 0 16px; border-radius: 22px; font: 500 14px "Geist", system-ui, sans-serif; flex: none; }
 .nav-btn.sim { background: color-mix(in srgb, var(--pill-ink) 12%, transparent); color: var(--pill-ink); }
 .nav-btn.end { background: #E5544B; color: #fff; }
+
+/* screenshot mode: real-screenshot look (status bar yes; island, home bar, cursor-only hints no) */
+:root.shot #sbar .island, :root.shot #homeInd { display: none !important; }
+:root.shot .maplibregl-ctrl-attrib { opacity: .5; }
+:root.shot #arHint { display: none !important; }

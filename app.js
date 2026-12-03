@@ -1606,5 +1606,29 @@ refresh();
 if (S.mode === "gps") startGPS();
 window.addEventListener("resize", () => map.resize());
 runIntro();
+/* screenshot mode: open straight into one screen so it can be captured for device renders */
+(() => {
+  const q = new URLSearchParams(location.search), shot = q.get("shot"); if (!shot) return;
+  if (shot === "signin") return;                             // the intro handles itself
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const near = pid => { const p = placeById(pid); S.me = { lat: p.lat - 12 / 110540, lng: p.lng }; meMarker.setLngLat([S.me.lng, S.me.lat]); reach.setLatLng(S.me); refresh(); return p; };
+  let ran = false;
+  const run = async () => { if (ran) return; ran = true;
+    map.stop(); stopSpin(false);
+    const street = (ll, z = 15.6) => map.jumpTo({ center: [ll.lng, ll.lat], zoom: z });
+    if (shot === "home") { S.me = { lat: 36.3652, lng: 127.3858 }; meMarker.setLngLat([S.me.lng, S.me.lat]); reach.setLatLng(S.me); refresh(); street(S.me, 15.5); }
+    if (shot === "pin") { S.me = { lat: 36.3652, lng: 127.3858 }; meMarker.setLngLat([S.me.lng, S.me.lat]); reach.setLatLng(S.me); refresh(); street(S.me, 15.5); await wait(400); select("p05", true); }
+    if (shot === "sheet") { S.me = { lat: 36.3652, lng: 127.3858 }; meMarker.setLngLat([S.me.lng, S.me.lat]); reach.setLatLng(S.me); refresh(); street(S.me, 15.3); await wait(400); toggleList(true); }
+    if (shot === "nav") { S.me = { lat: 36.37262, lng: 127.38912 }; meMarker.setLngLat([S.me.lng, S.me.lat]); reach.setLatLng(S.me); refresh(); street(S.me, 15.8); await wait(300); startNav(placeById("p05")); }
+    if (shot === "place") { const p = near("p12"); street(p, 16); go("place", { pid: "p12" }); }
+    if (shot === "place-far") { S.me = { lat: 36.3652, lng: 127.3858 }; refresh(); go("place", { pid: "p09" }); }
+    if (shot === "viewer") { near("p12"); const ms = matsOf(placeById("p12")); go("place", { pid: "p12" }); await wait(500); openViewer(ms.map(m => m.id), Math.max(0, ms.findIndex(m => m.src && /busk/.test(m.src))), null); }
+    if (shot === "me") go("me");
+    if (shot === "me-cal") { go("me"); await wait(900); meView = "calendar"; renderMe(0); await wait(200); const has = meItems().map(x => x.d).sort((a, b) => b - a)[0]; if (has) { meMonth = new Date(has.getFullYear(), has.getMonth(), 1); renderMe(0); } }
+    if (shot === "ar") { const p = near("p03"); street(p, 16); go("ar", { pid: "p03" }); const fb = $("#arFallback"); fb.hidden = false; fb.style.backgroundImage = "url('assets/m/puddle2.jpg')"; }
+    document.documentElement.dataset.ready = "1";
+  };
+  map.once("idle", run); setTimeout(run, 6000);
+})();
 window.__bubble = { go, S, openViewer, select, map, tint, syncTint, fxState: () => ({ FXP, WX }) };
 })();
