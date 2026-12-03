@@ -804,3 +804,19 @@ html.pwa #app { bottom: auto; height: var(--app-h, 100%); }
 :root.shot #sbar .island, :root.shot #homeInd { display: none !important; }
 :root.shot .maplibregl-ctrl-attrib { opacity: .5; }
 :root.shot #arHint { display: none !important; }
+
+:root.bare #mapUI, :root.bare #walkTag, :root.bare #wxTag, :root.bare #meLocate, :root.bare .maplibregl-marker, :root.bare .maplibregl-ctrl, :root.bare #sbar, :root.bare #gridVeil { display: none !important; }
+
+/* ---------- circle motion lab ---------- */
+#blobLab { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--safe-t) + 132px); z-index: 6; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center;
+  max-width: calc(100% - 24px); padding: 5px 6px; border-radius: 18px; background: var(--bg); border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); font-size: 10px; }
+#blobLab span { color: var(--soft); padding: 0 4px 0 6px; }
+#blobLab button { padding: 4px 9px; border-radius: 12px; color: var(--ink); }
+#blobLab button.on { background: var(--ink); color: var(--bg); }
+#app.globe #blobLab { display: none; }
+/* tap squish */
+.squish { animation: squish .5s cubic-bezier(.3,.9,.3,1.1); }
+@keyframes squish { 0% { transform: scale(1); } 22% { transform: scale(1.07, .93); } 48% { transform: scale(.96, 1.04); } 72% { transform: scale(1.015, .985); } 100% { transform: scale(1); } }
+.round.squish { animation-name: squishRound; }
+@keyframes squishRound { 0% { border-radius: 50%; transform: scale(1); } 25% { border-radius: 46% 54% 52% 48% / 54% 47% 53% 46%; transform: scale(1.07, .93); }
+  55% { border-radius: 53% 47% 48% 52% / 47% 53% 47% 53%; transform: scale(.96, 1.04); } 100% { border-radius: 50%; transform: scale(1); } }

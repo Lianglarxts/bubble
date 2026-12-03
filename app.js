@@ -131,6 +131,20 @@ const PAL = {
            in:  { land: "#DCE8DC", landuse: "#BFD8C2", green: "#CFD59F", wood: "#B9C78E", water: "#9FBBDD", road: "#FFFFFF", minor: "#FFFFFF", building: "#7CB7A8" },
            bld: ["#7CB7A8", "#93B4DC", "#EDB892", "#EBADBA", "#E8D58E", "#B9ACDD"], steps: ["#A0CBBB", "#7CB7A8", "#549C92"], reach: "#151515", tuft: "#9A968E", arc: "#2C5BA0", arcMine: "#D9623A", dot: "#151515", dotRing: "#FFFFFF" } };
 let theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+/* design preview only (?pal=field|golden|night): natural palettes for the Figma "Nature" study */
+const PAL_X = {
+  field: { out: { land: "#F3EEDF", landuse: "#F3EEDF", green: "#ECE7D3", wood: "#ECE7D3", water: "#D6E2DE", road: "#D6CCB4", minor: "#E4DCC8", building: "#F3EEDF" },
+           in: { land: "#EAE6CD", landuse: "#E3DFC0", green: "#C6D59A", wood: "#A6C184", water: "#93BCC3", road: "#FBF7EA", minor: "#F5F0E0", building: "#D8C6A2" },
+           steps: ["#DCDDB2", "#CDD6A0", "#BACB8C"], rim: "#7E8C5C" },
+  golden: { out: { land: "#EBDFE2", landuse: "#EBDFE2", green: "#E5D9DE", wood: "#E5D9DE", water: "#D2CCE2", road: "#C9B6C8", minor: "#DCCDD9", building: "#EBDFE2" },
+            in: { land: "#F7E0B6", landuse: "#F3D6A8", green: "#E3CF84", wood: "#CFBA6C", water: "#93AECD", road: "#FEF3DF", minor: "#FBEDD5", building: "#E9B184" },
+            steps: ["#F1C994", "#EDB87F", "#E6A46B"], rim: "#C47A52" },
+  night: { out: { land: "#171E19", landuse: "#171E19", green: "#1A221C", wood: "#1A221C", water: "#1B2B31", road: "#33403A", minor: "#262F29", building: "#171E19" },
+           in: { land: "#26362A", landuse: "#2C4032", green: "#37533A", wood: "#304D37", water: "#22475A", road: "#162019", minor: "#1A241D", building: "#465C45" },
+           steps: ["#2F4A36", "#3A5A40", "#466A4A"], rim: "#9DB57E" },
+};
+{ const px = new URLSearchParams(location.search).get("pal");
+  if (PAL_X[px]) { const base = PAL[px === "night" ? "dark" : "light"]; PAL[px === "night" ? "dark" : "light"] = Object.assign({}, base, PAL_X[px], { wob: true }); } }
 let C = PAL[theme];
 const WALK = 450; // metres: the coloured bubble around you
 function restyleMap(m, P, inside) {
@@ -225,13 +239,87 @@ function syncTint() {
   if (!tintReady) return;
   tint.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), padding: map.getPadding() });
   const { w, h, cx, cy, R } = circleBox();
-  tintEl.style.clipPath = `circle(${R.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+  if (C.wob) {                                                     // hand-cut edge instead of a perfect circle (design preview)
+    const pts = []; for (let i = 0; i < 180; i++) { const a = i / 180 * 2 * Math.PI, r = R * (1 + .034 * Math.sin(3 * a + 1.1) + .022 * Math.sin(5 * a + 2.3) + .012 * Math.sin(11 * a + .4) + .006 * Math.sin(23 * a));
+      pts.push(`${(cx + r * Math.cos(a)).toFixed(1)}px ${(cy + r * Math.sin(a)).toFixed(1)}px`); }
+    tintEl.style.clipPath = `polygon(${pts.join(",")})`;
+  } else blobClip(cx, cy, R);
   const lat = map.getCenter().lat, mpp = 40075016.686 * Math.cos(rad(lat)) / (512 * Math.pow(2, map.getZoom()));
   const m = Math.round(R * mpp / 10) * 10;
   walkTag.textContent = map.getZoom() < GLOBE_Z ? `the world · ${fmtN(worldTotal())} bubbles floating` : `${m >= 1000 ? (m / 1000).toFixed(1) + " km" : m + " m"} around · ${Math.max(1, Math.round(m / 80))} min walk`;
   walkTag.style.transform = `translate(${cx.toFixed(0)}px, ${(cy - R - 10).toFixed(0)}px) translate(-50%, -100%)`;
   placeFx(); updLocate();
 }
+/* ---- the walk circle has a body: a perfect circle at rest that stretches a little while you drag the map, then settles ----
+   versions to compare: off · jelly (whole-shape squash) · soft (edge lags like a soft body) · droplet (leans into the drag) · ripple (still while dragging, wobbles when you let go) */
+const BLOB_MODES = ["off", "jelly", "soft", "droplet", "ripple"];
+const BL = { mode: "off", n: 64, off: new Float32Array(64), vel: new Float32Array(64), sx: 0, sy: 0, svx: 0, svy: 0, vx: 0, vy: 0, prev: null, t: 0, lastMove: 0, raf: 0, rip: 0, ripT: 0, live: false };
+{ const q = new URLSearchParams(location.search); let m = q.get("blob"); if (!m) try { m = localStorage.getItem("bubble.blob"); } catch (e) {} if (BLOB_MODES.includes(m)) BL.mode = m; }
+function blobClip(cx, cy, R) {
+  if (!BL.live) { tintEl.style.clipPath = `circle(${R.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`; return; }
+  const pts = [], n = BL.n;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 2 * Math.PI; let k = 1 + BL.off[i];
+    if (BL.mode === "jelly") { const s = Math.hypot(BL.sx, BL.sy), ph = Math.atan2(BL.sy, BL.sx); k = 1 + s * Math.cos(2 * (a - ph)) - s * s * .5; }
+    if (BL.mode === "ripple") k = 1 + BL.rip * (Math.sin(3 * a + BL.ripT * 1.3) * .6 + Math.sin(5 * a - BL.ripT * 1.7) * .4) * Math.cos(BL.ripT * 7);
+    pts.push(`${(cx + R * k * Math.cos(a)).toFixed(1)}px ${(cy + R * k * Math.sin(a)).toFixed(1)}px`);
+  }
+  tintEl.style.clipPath = `polygon(${pts.join(",")})`;
+}
+function blobFeed() {
+  if (BL.mode === "off" || map.getZoom() < GLOBE_Z + 3) return;
+  const c = map.getCenter(), now = performance.now();
+  if (BL.prev && now - BL.t < 120) { const a = map.project(BL.prev), b = map.project(c), dt = Math.max(8, now - BL.t);
+    const dx = (a.x - b.x) / dt * 16, dy = (a.y - b.y) / dt * 16;            // how fast the ground slides under the circle, px per frame
+    if (Math.abs(dx) < 400 && Math.abs(dy) < 400) { BL.vx = BL.vx * .5 + dx * .5; BL.vy = BL.vy * .5 + dy * .5; } }
+  BL.prev = c; BL.t = now; BL.lastMove = now; blobKick();
+}
+function blobPoke(e) { if (BL.mode === "off") return; BL.rip = Math.min(.035, BL.rip + .022); BL.ripT = 0; if (BL.mode !== "ripple") { for (let i = 0; i < BL.n; i++) BL.vel[i] += (Math.sin(i / BL.n * Math.PI * 6) * .004); BL.svx += .01; } blobKick(); }
+function blobKick() { BL.live = true; if (!BL.raf) BL.raf = requestAnimationFrame(blobStep); }
+function blobStep(now) {
+  BL.raf = 0; const n = BL.n, dragging = now - BL.lastMove < 60;
+  if (!dragging) { BL.vx *= .82; BL.vy *= .82; }
+  const sp = Math.hypot(BL.vx, BL.vy), MAX = .055;                           // never more than ~5% off a circle
+  if (BL.mode === "jelly") {
+    let tx = BL.vx * .0035, ty = BL.vy * .0035; const m = Math.hypot(tx, ty); if (m > MAX) { tx *= MAX / m; ty *= MAX / m; }
+    BL.svx += ((tx - BL.sx) * .16 - BL.svx * .22); BL.svy += ((ty - BL.sy) * .16 - BL.svy * .22); BL.sx += BL.svx; BL.sy += BL.svy;
+  } else if (BL.mode === "soft" || BL.mode === "droplet") {
+    const ux = sp ? BL.vx / sp : 0, uy = sp ? BL.vy / sp : 0, amt = Math.min(1, sp / 18);
+    const tmp = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 2 * Math.PI, d = Math.cos(a) * ux + Math.sin(a) * uy;      // +1 = edge facing the way the ground moves
+      let target = BL.mode === "soft" ? d * MAX * .8 * amt : (d > 0 ? Math.pow(d, 3) * MAX * 1.1 : d * MAX * .35) * amt;
+      const lap = BL.off[(i + 1) % n] + BL.off[(i - 1 + n) % n] - 2 * BL.off[i];
+      const kS = BL.mode === "soft" ? .05 : .12, damp = BL.mode === "soft" ? .1 : .2;
+      tmp[i] = BL.vel[i] + (target - BL.off[i]) * kS + lap * (BL.mode === "soft" ? .22 : .1) - BL.vel[i] * damp;
+    }
+    for (let i = 0; i < n; i++) { BL.vel[i] = tmp[i]; BL.off[i] = Math.max(-MAX, Math.min(MAX, BL.off[i] + BL.vel[i])); }
+  } else if (BL.mode === "ripple") {
+    if (dragging) { BL.ripT = 0; BL.rip = Math.max(BL.rip, Math.min(.03, sp * .0016)); }
+    else { BL.ripT += 1 / 60; BL.rip *= .955; }
+  }
+  const { cx, cy, R } = circleBox();
+  let energy = Math.abs(BL.sx) + Math.abs(BL.sy) + Math.abs(BL.svx) + Math.abs(BL.svy) + sp * .001 + (BL.mode === "ripple" ? (dragging ? 1 : BL.rip) : 0);
+  for (let i = 0; i < n; i++) energy += Math.abs(BL.off[i]) + Math.abs(BL.vel[i]);
+  if (energy < .0015 && !dragging) { BL.live = false; BL.off.fill(0); BL.vel.fill(0); BL.sx = BL.sy = BL.svx = BL.svy = BL.rip = 0; blobClip(cx, cy, R); try { placeFx(); } catch (e) {} return; }
+  blobClip(cx, cy, R); try { fxEl.style.clipPath = tintEl.style.clipPath; } catch (e) {}
+  BL.raf = requestAnimationFrame(blobStep);
+}
+map.on("move", blobFeed);
+map.on("click", blobPoke);
+/* little lab to compare versions on the phone: add ?lab=1 to the link */
+if (new URLSearchParams(location.search).has("lab")) {
+  const lab = document.createElement("div"); lab.id = "blobLab"; lab.className = "mono";
+  const draw = () => { lab.innerHTML = `<span>circle</span>` + BLOB_MODES.map(m => `<button data-m="${m}" class="${BL.mode === m ? "on" : ""}">${m}</button>`).join("") +
+    `<span>grass</span><button data-g="1" class="${GR.on ? "on" : ""}">${GR.on ? "on" : "off"}</button>`;
+    lab.querySelectorAll("[data-m]").forEach(b => b.onclick = e => { e.stopPropagation(); BL.mode = b.dataset.m; try { localStorage.setItem("bubble.blob", BL.mode); } catch (er) {} BL.off.fill(0); BL.vel.fill(0); draw(); blobPoke(); });
+    lab.querySelector("[data-g]").onclick = e => { e.stopPropagation(); GR.on = !GR.on; try { localStorage.setItem("bubble.grass", GR.on ? "1" : "0"); } catch (er) {} draw(); }; };
+  for (const ev of ["pointerdown", "mousedown", "touchstart", "dblclick"]) lab.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  mapEl.appendChild(lab); setTimeout(draw, 0);
+}
+/* buttons give a tiny squish when tapped (only while a circle version is on) */
+document.addEventListener("pointerdown", e => { if (BL.mode === "off") return; const b = e.target.closest(".round, .ls-chip, #wxTag, .shape-seg button, #lsViews button"); if (!b) return;
+  b.classList.remove("squish"); void b.offsetWidth; b.classList.add("squish"); setTimeout(() => b.classList.remove("squish"), 520); }, { passive: true });
 map.on("move", syncTint); map.on("resize", () => { tint.resize(); setCirclePadding(map); setCirclePadding(tint); fitGlobe(); syncTint(); });
 
 /* ---------------- living map: today's real weather inside the bubble, birds overhead, grass in the wind ---------------- */
@@ -326,7 +414,7 @@ function placeFx() {
 }
 
 /* ---- grass + flowers: a fixed grid in real metres over every green patch, so zooming out makes tufts smaller (never fewer) ---- */
-const GR = { layers: [], tufts: [], ok: false, t: 0 };
+const GR = { layers: [], tufts: [], ok: false, t: 0, on: (() => { try { return localStorage.getItem("bubble.grass") === "1"; } catch (e) { return false; } })() };
 const CELL = 9, TUFT_H = 9, GRASS_Z = 14.4;                           // metres
 function isGreen(l) { const id = l.id, sl = l["source-layer"] || "";
   return l.type === "fill" && sl !== "water" && sl !== "building" && !/ice|glacier|sand|beach|rock/.test(id) &&
@@ -377,7 +465,7 @@ function drawGrass(A, now, z, K, cx, cy, R) {
   for (let gi = 0; gi < GR.tufts.length; gi += step) { const g = GR.tufts[gi];
     const [x, y] = toScr(A, g.x, g.y); const dx = x - cx, dy = y - cy; if (dx * dx + dy * dy > lim) continue;
     const L0 = H * g.s, sway = Math.sin(spd * t - (g.x * WX.vx - g.y * WX.vy) / 38) * amp * L0 * lean;
-    if (L0 > 1.6) for (let k = 0; k < g.n; k++) {
+    if (GR.on && L0 > 1.6) for (let k = 0; k < g.n; k++) {
       const o = (k - (g.n - 1) / 2) / g.n, L = L0 * (1 - Math.abs(o) * .5), bw = Math.max(.7, L0 * .13), bx = x + o * L0 * .35;
       const tx = bx + o * L * .9 + sway * (1 - Math.abs(o) * .4), ty = y - L;
       const p = paths[(k + (g.v * 3 | 0)) % 3];
@@ -1616,6 +1704,7 @@ runIntro();
   const run = async () => { if (ran) return; ran = true;
     map.stop(); stopSpin(false);
     const street = (ll, z = 15.6) => map.jumpTo({ center: [ll.lng, ll.lat], zoom: z });
+    if (shot === "bare") { S.me = { lat: 36.3672, lng: 127.3866 }; refresh(); street(S.me, 16.1); }
     if (shot === "home") { S.me = { lat: 36.3652, lng: 127.3858 }; meMarker.setLngLat([S.me.lng, S.me.lat]); reach.setLatLng(S.me); refresh(); street(S.me, 15.5); }
     if (shot === "pin") { S.me = { lat: 36.3652, lng: 127.3858 }; meMarker.setLngLat([S.me.lng, S.me.lat]); reach.setLatLng(S.me); refresh(); street(S.me, 15.5); await wait(400); select("p05", true); }
     if (shot === "sheet") { S.me = { lat: 36.3652, lng: 127.3858 }; meMarker.setLngLat([S.me.lng, S.me.lat]); reach.setLatLng(S.me); refresh(); street(S.me, 15.3); await wait(400); toggleList(true); }
