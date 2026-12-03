@@ -753,6 +753,7 @@ function setMe(ll, persist = true, pan = false) {
   refresh();
   if (persist) save();
   if (current() && current().id === "ar") arOnMove();
+  if (NAV) updNav();
 }
 
 /* ---- teleport: long-press anywhere on the map (test mode) ---- */
@@ -925,9 +926,7 @@ views.place = ({ pid }) => {
     $("#plActT").textContent = S.mode === "gps" ? "directions" : "walk there";
     $("#plActS").textContent = `${fmtD(d)} · ${Math.max(1, Math.round(d / 75))} min on foot`; $("#plActI").textContent = "→";
     a.onclick = () => {
-      if (S.mode === "gps") { window.open(`https://maps.apple.com/?daddr=${p.lat},${p.lng}&dirflg=w`, "_blank"); return; }
-      selPid = p.id; home(); map.flyTo({ center: [S.me.lng, S.me.lat], zoom: 16.5, duration: 500 });
-      setTimeout(() => walkTo(p, () => { toast(`${p.name} opened ●`); vib([20, 40, 20]); go("place", { pid: p.id }); }), 550);
+      startNav(p);
     };
   }
   $("#plArTop").hidden = !near; $("#plArTop").onclick = () => openAR(p);
@@ -1445,6 +1444,96 @@ $("#meName").onclick = () => { const inp = $("#meNameInput"); inp.value = S.name
 const saveName = () => { const inp = $("#meNameInput"); if (inp.hidden) return; const v = inp.value.trim().toLowerCase(); if (v) S.name = v; save(); inp.hidden = true; $("#meName").hidden = false; renderMe(0); };
 $("#meNameInput").addEventListener("blur", saveName);
 $("#meNameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
+
+/* ---------------- walking navigation: a real footpath route, turn by turn ---------------- */
+let NAV = null;
+const M_ROT = { straight: 0, "slight right": 40, right: 90, "sharp right": 135, uturn: 180, "sharp left": -135, left: -90, "slight left": -40 };
+const llM = (a, b) => dist({ lat: a[1], lng: a[0] }, { lat: b[1], lng: b[0] });
+function stepText(st, p) {
+  if (!st || st.type === "arrive") return `arrive at ${p.name}`;
+  const on = st.name ? ` onto ${st.name}` : "", m = st.mod || "straight";
+  if (st.type === "depart") return `head out${st.name ? " on " + st.name : ""}`;
+  if (m === "straight") return `continue straight${st.name ? " on " + st.name : ""}`;
+  if (m === "uturn") return "turn around";
+  return `${m.startsWith("slight") ? "bear" : "turn"} ${m.replace("slight ", "").replace("sharp ", "sharp ")}${on}`;
+}
+async function startNav(p) {
+  selPid = p.id; home(); toggleList(false);
+  const from = { ...S.me };
+  let coords = null, steps = [];
+  try {
+    const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${from.lng.toFixed(6)},${from.lat.toFixed(6)};${p.lng.toFixed(6)},${p.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`);
+    const rt = (await r.json()).routes[0]; coords = rt.geometry.coordinates;
+    steps = rt.legs[0].steps.map(x => ({ loc: x.maneuver.location, type: x.maneuver.type, mod: x.maneuver.modifier, name: x.name }));
+  } catch (e) { coords = [[from.lng, from.lat], [p.lng, p.lat]]; steps = [{ loc: coords[0], type: "depart" }, { loc: coords[1], type: "arrive" }]; }
+  coords = [[from.lng, from.lat], ...coords, [p.lng, p.lat]];
+  const cum = [0]; for (let i = 1; i < coords.length; i++) cum.push(cum[i - 1] + llM(coords[i - 1], coords[i]));
+  for (const st of steps) { let bi = 0, bd = Infinity; coords.forEach((c, i) => { const d = llM(c, st.loc); if (d < bd) { bd = d; bi = i; } }); st.at = cum[bi]; }
+  NAV = { p, coords, cum, total: cum[cum.length - 1], steps, along: 0, idx: 0 };
+  for (const m of [map, tint]) {
+    try {
+      if (!m.getSource("nav-route")) {
+        m.addSource("nav-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addSource("nav-done", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addLayer({ id: "nav-done", type: "line", source: "nav-done", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": C.arc, "line-opacity": .3, "line-width": 5 } });
+        m.addLayer({ id: "nav-casing", type: "line", source: "nav-route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": theme === "dark" ? "#0A0A0B" : "#FFFFFF", "line-width": 9 } });
+        m.addLayer({ id: "nav-line", type: "line", source: "nav-route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": C.arc, "line-width": 5 } });
+      } else { m.setPaintProperty("nav-line", "line-color", C.arc); m.setPaintProperty("nav-done", "line-color", C.arc); m.setPaintProperty("nav-casing", "line-color", theme === "dark" ? "#0A0A0B" : "#FFFFFF"); }
+    } catch (e) {}
+  }
+  appEl.classList.add("nav"); $("#navTop").hidden = $("#navBottom").hidden = false;
+  const img = firstImage(p); $("#navThumb").style.backgroundImage = img ? `url('${img}')` : "";
+  $("#navSim").hidden = S.mode === "gps";
+  const b = coords.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
+  map.fitBounds(b, { padding: { top: 190, bottom: 170, left: 50, right: 50 }, maxZoom: 17.2, duration: 900 });
+  updNav(); vib(10);
+}
+function updNav() {
+  if (!NAV) return;
+  const { coords, cum, steps, p } = NAV, me = [S.me.lng, S.me.lat];
+  let bi = NAV.idx, bd = Infinity;                       // nearest point on the route, never going backwards much
+  for (let i = Math.max(0, NAV.idx - 3); i < coords.length; i++) { const d = llM(coords[i], me); if (d < bd) { bd = d; bi = i; } if (d > bd + 120) break; }
+  NAV.idx = bi; const along = cum[bi], left = Math.max(0, NAV.total - along);
+  const fc = arr => ({ type: "FeatureCollection", features: arr.length > 1 ? [{ type: "Feature", geometry: { type: "LineString", coordinates: arr } }] : [] });
+  for (const m of [map, tint]) { try { m.getSource("nav-route").setData(fc([me, ...coords.slice(bi + 1)])); m.getSource("nav-done").setData(fc([...coords.slice(0, bi + 1), me])); } catch (e) {} }
+  const next = steps.find(st => st.at > along + 4 && st.type !== "depart") || steps[steps.length - 1];
+  const after = steps[steps.indexOf(next) + 1];
+  const toNext = Math.max(0, next.at - along);
+  $("#navDist").textContent = fmtD(Math.round(toNext / 5) * 5);
+  $("#navInstr").textContent = stepText(next, p);
+  const rot = next.type === "arrive" ? null : (M_ROT[next.mod || "straight"] ?? 0);
+  $("#navArrow").classList.toggle("arrive", rot == null);
+  $("#navArrow").style.setProperty("--rot", (rot || 0) + "deg");
+  $("#navNext").textContent = after ? `then ${stepText(after, p)}` : "";
+  $("#navNext").hidden = !after;
+  const mins = Math.max(1, Math.round(left / 78)), at = new Date(Date.now() + left / 1.3 * 1000);
+  $("#navEta").textContent = `${mins} min`;
+  $("#navSub").textContent = `${fmtD(left)} · arrive ${at.getHours() % 12 || 12}:${String(at.getMinutes()).padStart(2, "0")} ${at.getHours() < 12 ? "am" : "pm"} · ${p.name}`;
+  if (left < REACH * .6 && !NAV.arrived) { NAV.arrived = true; const pp = p; setTimeout(() => { endNav(); toast(`${pp.name} opened ●`); vib([20, 40, 20]); go("place", { pid: pp.id }); }, 600); }
+}
+function endNav() {
+  if (NAV && NAV.sim) cancelAnimationFrame(NAV.sim);
+  NAV = null; appEl.classList.remove("nav"); $("#navTop").hidden = $("#navBottom").hidden = true;
+  for (const m of [map, tint]) { try { m.getSource("nav-route").setData({ type: "FeatureCollection", features: [] }); m.getSource("nav-done").setData({ type: "FeatureCollection", features: [] }); } catch (e) {} }
+  save();
+}
+$("#navEnd").onclick = e => { e.stopPropagation(); vib(8); endNav(); };
+$("#navSim").onclick = e => {                             // test mode: walk the route for you
+  e.stopPropagation(); if (!NAV || NAV.sim) return; vib(8);
+  const { coords, cum, total } = NAV, t0 = performance.now(), dur = Math.min(16000, Math.max(5000, total * 9)), a0 = cum[NAV.idx];
+  map.easeTo({ zoom: 17.4, center: [S.me.lng, S.me.lat], duration: 600 });
+  $("#navSim").textContent = "walking…";
+  const stepF = now => {
+    if (!NAV) return;
+    const k = Math.min(1, (now - t0) / dur), want = a0 + (total - a0) * k;
+    let i = 1; while (i < cum.length - 1 && cum[i] < want) i++;
+    const seg = cum[i] - cum[i - 1] || 1, f = Math.max(0, Math.min(1, (want - cum[i - 1]) / seg));
+    const ll = { lng: coords[i - 1][0] + (coords[i][0] - coords[i - 1][0]) * f, lat: coords[i - 1][1] + (coords[i][1] - coords[i - 1][1]) * f };
+    setMe(ll, false); map.jumpTo({ center: [ll.lng, ll.lat] });
+    if (k < 1 && NAV) NAV.sim = requestAnimationFrame(stepF);
+  };
+  avEl.classList.add("walking"); NAV.sim = requestAnimationFrame(stepF);
+};
 
 /* ---------------- back to me: when you've panned away, a tab pops out of the screen edge pointing at you ---------------- */
 const locEl = document.createElement("button"); locEl.id = "meLocate"; locEl.setAttribute("aria-label", "back to my location");

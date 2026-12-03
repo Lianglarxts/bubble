@@ -16,14 +16,14 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
 <meta name="apple-mobile-web-app-title" content="Bubbles">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=51">
-<link rel="icon" type="image/png" href="assets/icon-192.png?v=51">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=52">
+<link rel="icon" type="image/png" href="assets/icon-192.png?v=52">
 <title>bubble</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css">
-<link rel="stylesheet" href="styles.css?v=51">
+<link rel="stylesheet" href="styles.css?v=52">
 </head>
 <body>
 <div id="app">
@@ -68,6 +68,15 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
     <div class="globe-hint" id="globeHint"><span class="mono" id="globeCount">—</span><button class="pill solo" id="globeDive"><span class="pill-txt"><span class="pill-t">dive in to daejeon</span><span class="pill-s">tap the globe or your pin · pinch out to come back</span></span><span class="pill-icon">↓</span></button></div>
     <div class="microrow bottom">
       <button class="mono soft" id="modeLabel" data-go="teleport">hold map to teleport</button>
+    </div>
+    <!-- walking navigation -->
+    <div class="nav-top" id="navTop" hidden>
+      <div class="nav-card"><span class="nav-arrow" id="navArrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V6M6.5 11.5 12 6l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="nav-txt"><span class="nav-d" id="navDist">—</span><span class="nav-i" id="navInstr">—</span></div></div>
+      <div class="nav-next mono" id="navNext"></div>
+    </div>
+    <div class="nav-bottom" id="navBottom" hidden>
+      <div class="pill nav-pill"><span class="pill-thumb" id="navThumb"></span><div class="pill-txt"><span class="pill-t" id="navEta">—</span><span class="pill-s" id="navSub">—</span></div>
+        <button class="nav-btn sim" id="navSim" aria-label="simulate the walk">walk ▸</button><button class="nav-btn end" id="navEnd" aria-label="end navigation">end</button></div>
     </div>
     <div class="dock" id="dock">
       <div class="pill" id="dockPill">
@@ -236,8 +245,8 @@ else if(!q.has("app")&&matchMedia("(min-width: 700px) and (hover: hover) and (po
   <div id="ripple"></div>
 </div>
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="data.js?v=51"></script>
-<script src="data-more.js?v=51"></script>
-<script src="app.js?v=51"></script>
+<script src="data.js?v=52"></script>
+<script src="data-more.js?v=52"></script>
+<script src="app.js?v=52"></script>
 </body>
 </html>
