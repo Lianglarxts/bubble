@@ -362,12 +362,13 @@ input.tag { width: 150px; text-align: center; }
 
 /* ---------- light theme ---------- */
 :root[data-theme="light"] {
-  --bg: #F1EEE7; --panel: #FFFFFF; --line: rgba(0,0,0,.08); --line2: rgba(0,0,0,.16); --ink: #151515; --soft: #7A7870; --dim: #B5B2A9;
-  --glass: rgba(255,255,255,.82); --label: rgba(255,255,255,.92); --pillbg: rgba(28,28,30,.93); --pill-ink: #EDEAE3; --pill-soft: #9A9AA0;
-  --vf: rgba(255,255,255,.6); --vf-line: rgba(21,21,21,.45); --sheet: rgba(255,255,255,.95); --toggle: #D9D5CC; --scrim: rgba(30,28,24,.32);
-  --surf1: #E8E4DB; --surf2: #E4E0D6; --surf3: #F8F6F1; --on-ink: #F4F1EA; --cal-head: #ECE8DF; --cal: #F4F1EA; --day-blank: #EAE6DC;
-  --blank: #D6D2C8; --blank-in: #EEEAE2; --me: #151515; --bg-0: rgba(241,238,231,0); --accent: #2C5BA0;
-  --stamp-shadow: drop-shadow(0 1px 1.5px rgba(0,0,0,.22)) drop-shadow(0 4px 10px rgba(0,0,0,.08));
+  /* morning field: paper-cream ground, meadow greens, moss ink */
+  --bg: #F3EEDF; --panel: #FBF8EF; --line: rgba(47,58,38,.1); --line2: rgba(47,58,38,.18); --ink: #2F3A26; --soft: #6E7656; --dim: #B4B19A;
+  --glass: rgba(251,248,239,.92); --label: rgba(251,248,239,.95); --pillbg: rgba(62,74,48,.97); --pill-ink: #F3EEDF; --pill-soft: #BCC2A2;
+  --vf: rgba(251,248,239,.7); --vf-line: rgba(47,58,38,.4); --sheet: rgba(251,248,239,.97); --toggle: #DAD4BE; --scrim: rgba(47,58,38,.3);
+  --surf1: #ECE7D3; --surf2: #E6E1CA; --surf3: #FAF7EE; --on-ink: #F3EEDF; --cal-head: #ECE7D3; --cal: #F6F2E5; --day-blank: #ECE7D3;
+  --blank: #D9D3BC; --blank-in: #EEE9D8; --me: #2F3A26; --bg-0: rgba(243,238,223,0); --accent: #5F7B3F; --paper: #FBF8EF;
+  --stamp-shadow: drop-shadow(0 1px 1.5px rgba(47,58,38,.2)) drop-shadow(0 4px 10px rgba(47,58,38,.08));
 }
 :root[data-theme="light"] .toggle.on i { background: #fff; }
 :root[data-theme="light"] .pill-list button.cur .n { color: var(--powder); }
@@ -820,3 +821,11 @@ html.pwa #app { bottom: auto; height: var(--app-h, 100%); }
 .round.squish { animation-name: squishRound; }
 @keyframes squishRound { 0% { border-radius: 50%; transform: scale(1); } 25% { border-radius: 46% 54% 52% 48% / 54% 47% 53% 46%; transform: scale(1.07, .93); }
   55% { border-radius: 53% 47% 48% 52% / 47% 53% 47% 53%; transform: scale(.96, 1.04); } 100% { border-radius: 50%; transform: scale(1); } }
+
+/* ---------- morning field colour fixes (light) ---------- */
+:root[data-theme="light"] .nav-arrow, :root[data-theme="light"] .ls-views button.on, :root[data-theme="light"] .pill-list button.ls-chip.on { color: #3E4A30; }
+/* looser tap squish, like poking a bubble */
+.squish { animation-duration: .75s; animation-timing-function: cubic-bezier(.25,.8,.35,1); }
+@keyframes squish { 0% { transform: scale(1); } 18% { transform: scale(1.09, .91); } 40% { transform: scale(.95, 1.05); } 62% { transform: scale(1.025, .975); } 82% { transform: scale(.99, 1.01); } 100% { transform: scale(1); } }
+@keyframes squishRound { 0% { transform: scale(1); } 18% { border-radius: 44% 56% 53% 47% / 56% 45% 55% 44%; transform: scale(1.09, .91); }
+  40% { border-radius: 54% 46% 47% 53% / 46% 54% 46% 54%; transform: scale(.95, 1.05); } 62% { transform: scale(1.025, .975); } 100% { transform: scale(1); } }

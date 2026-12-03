@@ -127,9 +127,9 @@ const PAL = {
   dark:  { out: { land: "#0A0A0B", landuse: "#0A0A0B", green: "#0C0E0D", wood: "#0C0E0D", water: "#1B3350", road: "#34343A", minor: "#202024", building: "#0A0A0B" },
            in:  { land: "#16231F", landuse: "#192C27", green: "#24392B", wood: "#2A4231", water: "#1F3D60", road: "#0A0A0B", minor: "#0A0A0B", building: "#203830" },
            bld: ["#2C5E54", "#34507A", "#6E5340", "#66475A", "#5C5838", "#4B4670"], steps: ["#244842", "#2C5E54", "#3A796C"], reach: "#ECE7DC", tuft: "#55555C", arc: "#A9C4E6", arcMine: "#EE8A5E", dot: "#ECE7DC", dotRing: "#0A0A0B" },
-  light: { out: { land: "#F1EEE7", landuse: "#F1EEE7", green: "#ECEAE0", wood: "#ECEAE0", water: "#9FBBDD", road: "#BDB9B0", minor: "#D8D4CB", building: "#F1EEE7" },
-           in:  { land: "#DCE8DC", landuse: "#BFD8C2", green: "#CFD59F", wood: "#B9C78E", water: "#9FBBDD", road: "#FFFFFF", minor: "#FFFFFF", building: "#7CB7A8" },
-           bld: ["#7CB7A8", "#93B4DC", "#EDB892", "#EBADBA", "#E8D58E", "#B9ACDD"], steps: ["#A0CBBB", "#7CB7A8", "#549C92"], reach: "#151515", tuft: "#9A968E", arc: "#2C5BA0", arcMine: "#D9623A", dot: "#151515", dotRing: "#FFFFFF" } };
+  light: { out: { land: "#F3EEDF", landuse: "#F3EEDF", green: "#ECE7D3", wood: "#ECE7D3", water: "#D3E0DC", road: "#D3C9B0", minor: "#E3DBC6", building: "#F3EEDF" },
+           in:  { land: "#EAE6CD", landuse: "#E3DFC0", green: "#C6D59A", wood: "#A6C184", water: "#93BCC3", road: "#FBF7EA", minor: "#F5F0E0", building: "#D8C6A2" },
+           steps: ["#DCDDB2", "#CDD6A0", "#BACB8C"], reach: "#2F3A26", tuft: "#9A968E", arc: "#4F6E3A", arcMine: "#C9774E", dot: "#2F3A26", dotRing: "#FBF8EF" } };
 let theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
 /* design preview only (?pal=field|golden|night): natural palettes for the Figma "Nature" study */
 const PAL_X = {
@@ -252,8 +252,8 @@ function syncTint() {
 }
 /* ---- the walk circle has a body: a perfect circle at rest that stretches a little while you drag the map, then settles ----
    versions to compare: off · jelly (whole-shape squash) · soft (edge lags like a soft body) · droplet (leans into the drag) · ripple (still while dragging, wobbles when you let go) */
-const BLOB_MODES = ["off", "jelly", "soft", "droplet", "ripple"];
-const BL = { mode: "off", n: 64, off: new Float32Array(64), vel: new Float32Array(64), sx: 0, sy: 0, svx: 0, svy: 0, vx: 0, vy: 0, prev: null, t: 0, lastMove: 0, raf: 0, rip: 0, ripT: 0, live: false };
+const BLOB_MODES = ["bubble", "jelly", "soft", "droplet", "ripple", "off"];
+const BL = { mode: "bubble", n: 64, off: new Float32Array(64), vel: new Float32Array(64), sx: 0, sy: 0, svx: 0, svy: 0, vx: 0, vy: 0, prev: null, t: 0, lastMove: 0, raf: 0, rip: 0, ripT: 0, live: false };
 { const q = new URLSearchParams(location.search); let m = q.get("blob"); if (!m) try { m = localStorage.getItem("bubble.blob"); } catch (e) {} if (BLOB_MODES.includes(m)) BL.mode = m; }
 function blobClip(cx, cy, R) {
   if (!BL.live) { tintEl.style.clipPath = `circle(${R.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`; return; }
@@ -274,29 +274,32 @@ function blobFeed() {
     if (Math.abs(dx) < 400 && Math.abs(dy) < 400) { BL.vx = BL.vx * .5 + dx * .5; BL.vy = BL.vy * .5 + dy * .5; } }
   BL.prev = c; BL.t = now; BL.lastMove = now; blobKick();
 }
-function blobPoke(e) { if (BL.mode === "off") return; BL.rip = Math.min(.035, BL.rip + .022); BL.ripT = 0; if (BL.mode !== "ripple") { for (let i = 0; i < BL.n; i++) BL.vel[i] += (Math.sin(i / BL.n * Math.PI * 6) * .004); BL.svx += .01; } blobKick(); }
+function blobPoke(e) { if (BL.mode === "off") return; BL.rip = Math.min(.045, BL.rip + .03); BL.ripT = 0;
+  if (BL.mode !== "ripple") { const ph = Math.random() * 6.3; for (let i = 0; i < BL.n; i++) BL.vel[i] += Math.sin(i / BL.n * Math.PI * 2 * 3 + ph) * .006 + Math.sin(i / BL.n * Math.PI * 4) * .003; BL.svx += .014; } blobKick(); }
 function blobKick() { BL.live = true; if (!BL.raf) BL.raf = requestAnimationFrame(blobStep); }
 function blobStep(now) {
   BL.raf = 0; const n = BL.n, dragging = now - BL.lastMove < 60;
   if (!dragging) { BL.vx *= .82; BL.vy *= .82; }
-  const sp = Math.hypot(BL.vx, BL.vy), MAX = .055;                           // never more than ~5% off a circle
+  const sp = Math.hypot(BL.vx, BL.vy), MAX = BL.mode === "bubble" ? .085 : .07;   // loose, but never more than ~8% off a circle
   if (BL.mode === "jelly") {
     let tx = BL.vx * .0035, ty = BL.vy * .0035; const m = Math.hypot(tx, ty); if (m > MAX) { tx *= MAX / m; ty *= MAX / m; }
-    BL.svx += ((tx - BL.sx) * .16 - BL.svx * .22); BL.svy += ((ty - BL.sy) * .16 - BL.svy * .22); BL.sx += BL.svx; BL.sy += BL.svy;
-  } else if (BL.mode === "soft" || BL.mode === "droplet") {
+    BL.svx += ((tx - BL.sx) * .075 - BL.svx * .1); BL.svy += ((ty - BL.sy) * .075 - BL.svy * .1); BL.sx += BL.svx; BL.sy += BL.svy;
+  } else if (BL.mode === "soft" || BL.mode === "droplet" || BL.mode === "bubble") {
     const ux = sp ? BL.vx / sp : 0, uy = sp ? BL.vy / sp : 0, amt = Math.min(1, sp / 18);
     const tmp = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const a = i / n * 2 * Math.PI, d = Math.cos(a) * ux + Math.sin(a) * uy;      // +1 = edge facing the way the ground moves
-      let target = BL.mode === "soft" ? d * MAX * .8 * amt : (d > 0 ? Math.pow(d, 3) * MAX * 1.1 : d * MAX * .35) * amt;
+      // bubble: the side the ground slides toward bulges, the sides pinch in a little (like a soap bubble being carried)
+      let target = BL.mode === "bubble" ? (d * .75 + (d * d - .5) * .5) * MAX * amt
+        : BL.mode === "soft" ? d * MAX * .8 * amt : (d > 0 ? Math.pow(d, 3) * MAX * 1.1 : d * MAX * .35) * amt;
       const lap = BL.off[(i + 1) % n] + BL.off[(i - 1 + n) % n] - 2 * BL.off[i];
-      const kS = BL.mode === "soft" ? .05 : .12, damp = BL.mode === "soft" ? .1 : .2;
-      tmp[i] = BL.vel[i] + (target - BL.off[i]) * kS + lap * (BL.mode === "soft" ? .22 : .1) - BL.vel[i] * damp;
+      const kS = BL.mode === "bubble" ? .028 : BL.mode === "soft" ? .035 : .07, damp = BL.mode === "bubble" ? .038 : BL.mode === "soft" ? .06 : .1;
+      tmp[i] = BL.vel[i] + (target - BL.off[i]) * kS + lap * (BL.mode === "bubble" ? .26 : BL.mode === "soft" ? .22 : .1) - BL.vel[i] * damp;
     }
     for (let i = 0; i < n; i++) { BL.vel[i] = tmp[i]; BL.off[i] = Math.max(-MAX, Math.min(MAX, BL.off[i] + BL.vel[i])); }
   } else if (BL.mode === "ripple") {
-    if (dragging) { BL.ripT = 0; BL.rip = Math.max(BL.rip, Math.min(.03, sp * .0016)); }
-    else { BL.ripT += 1 / 60; BL.rip *= .955; }
+    if (dragging) { BL.ripT = 0; BL.rip = Math.max(BL.rip, Math.min(.042, sp * .002)); }
+    else { BL.ripT += 1 / 60; BL.rip *= .975; }
   }
   const { cx, cy, R } = circleBox();
   let energy = Math.abs(BL.sx) + Math.abs(BL.sy) + Math.abs(BL.svx) + Math.abs(BL.svy) + sp * .001 + (BL.mode === "ripple" ? (dragging ? 1 : BL.rip) : 0);
