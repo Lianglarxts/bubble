@@ -1351,7 +1351,8 @@ function arLoop() {
           bb.b += bb.vb + (bb.drift || 0) * .016; bb.el3 = Math.max(-40, Math.min(85, bb.el3 + bb.ve)); bb.vb *= .94; bb.ve *= .94; }
         const dx = angDiff(bb.b + Math.sin(t * .23 + bb.ph) * 1.2, h), dy = bb.el3 + rise - tilt;
         const vis = Math.abs(dx) < FOV * .7 && Math.abs(dy) < 52;
-        if (bb.ind) {                                                    // off screen? a small dot at the edge points to it
+        if (bb.ind && bb.z > 8) bb.ind.style.opacity = 0;
+        else if (bb.ind) {                                               // a nearby bubble off screen? a small dot at the edge points to it
           const off = !(Math.abs(dx) < FOV / 2 && Math.abs(dy) < 38), is = bb.ind.style;
           if (off) { const a = Math.atan2(-dy, dx), ex = Math.cos(a), ey = Math.sin(a), k = Math.min((W / 2 - 18) / Math.abs(ex || 1e-6), (H / 2 - 70) / Math.abs(ey || 1e-6));
             is.left = (W / 2 + ex * k) + "px"; is.top = (H * .5 + ey * k) + "px"; is.opacity = Math.max(.25, .8 - bb.z / 30).toFixed(2); } else is.opacity = 0; }
