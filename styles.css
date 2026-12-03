@@ -829,3 +829,8 @@ html.pwa #app { bottom: auto; height: var(--app-h, 100%); }
 @keyframes squish { 0% { transform: scale(1); } 18% { transform: scale(1.09, .91); } 40% { transform: scale(.95, 1.05); } 62% { transform: scale(1.025, .975); } 82% { transform: scale(.99, 1.01); } 100% { transform: scale(1); } }
 @keyframes squishRound { 0% { transform: scale(1); } 18% { border-radius: 44% 56% 53% 47% / 56% 45% 55% 44%; transform: scale(1.09, .91); }
   40% { border-radius: 54% 46% 47% 53% / 46% 54% 46% 54%; transform: scale(.95, 1.05); } 62% { transform: scale(1.025, .975); } 100% { transform: scale(1); } }
+
+/* pins sized by how much they hold */
+.pin .stamp, .pin .stamp.xs { width: var(--pw, 26px) !important; }
+/* posting: tabs show what you've added */
+#p2Tabs button.has::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: middle; }

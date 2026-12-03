@@ -48,7 +48,7 @@ function dateOf(m) {
 }
 if (!S.saved) { // first run: a few saves so My Page isn't empty
   S.saved = ["m16", "m01", "m07", "m12", "m14", "m20"];
-  for (const id of S.saved) { const m = SEED.materials.find(x => x.id === id); S.savedAt[id] = dateOf(m).getTime(); }
+  for (const id of S.saved) { const m = SEED.materials.find(x => x.id === id); if (m) S.savedAt[id] = dateOf(m).getTime(); }
   save();
 }
 
@@ -118,7 +118,7 @@ const blankStamp = (label, cls = "") => `<div class="stamp blank xs ${cls}"><div
 const TOUCH = matchMedia("(pointer: coarse)").matches;
 const MAP_PR = Math.min(devicePixelRatio || 1, TOUCH ? 2 : 2);
 const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", pixelRatio: MAP_PR, maxTileCacheSize: TOUCH ? 80 : null,
-  center: [S.me.lng + 80, 12], zoom: 1.3, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxZoom: 19, renderWorldCopies: false });
+  center: [S.me.lng, S.me.lat], zoom: 15.4, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxZoom: 19, renderWorldCopies: false });
 map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
 const mapEl = $("#map");
@@ -667,10 +667,7 @@ map.once("idle", () => {
   avEl.addEventListener("click", e => { if (map.getZoom() < GLOBE_Z) { e.stopPropagation(); diveIn(); } });
   fitGlobe(); setGlobeMode();
   // intro: the world turns until it faces you, then keeps drifting slowly
-  afterIntro(() => {
-    map.easeTo({ center: [S.me.lng, S.me.lat - 4], duration: 3200, easing: t => 1 - Math.pow(1 - t, 3) });
-    map.once("moveend", () => startSpin());
-  });
+  // the app opens on the street map; pinch out to reach the globe
 });
 /* ---- light / dark ---- */
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
@@ -707,8 +704,9 @@ let selPid = null;
 const markers = {};
 function pinHTML(p, near, sel) {
   const ms = matsOf(p), m = ms.find(x => x.type === "photo") || ms[0];
-  const st = near && m ? stampHTML(m, { size: "xs" }) : blankStamp(pad(placeIndex(p)));
-  return `<div class="pin ${sel ? "sel" : ""}">${st}<span class="lab">${pad(placeIndex(p))} ${esc(p.name)}</span></div>`;
+  const pw = Math.round(Math.max(16, Math.min(46, 12 + Math.sqrt(ms.length) * 7.5)));   // 1 thing ≈ 20 px … 16 things ≈ 42 px
+  const st = near && m ? stampHTML(m, { size: "xs" }) : blankStamp("");
+  return `<div class="pin ${sel ? "sel" : ""}" style="--pw:${pw}px">${st}<span class="lab">${esc(p.name)}</span></div>`;
 }
 function refreshPins(pop) {
   places().forEach((p, i) => {
@@ -1349,7 +1347,7 @@ function arLoop() {
 
 /* ---------------- post flow: 01 pick a spot → 02 name (new only) → 03 material → 04 note ---------------- */
 let P = null;
-function freshP(pid) { return { pid: pid || null, newPin: false, type: "photo", anon: false, comments: true }; }
+function freshP(pid) { return { pid: pid || null, newPin: false, type: "photo", anon: false, comments: true, photo: null, audio: null, text: "" }; }
 function startPost(pid) {
   toggleList(false);
   P = freshP(pid);
@@ -1401,12 +1399,16 @@ function setTab(t) {
   P.type = t;
   $$("#p2Tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
   $("#p2Photo").hidden = t !== "photo"; $("#p2Voice").hidden = t !== "voice"; $("#p2Text").hidden = t !== "text";
-  $("#p2Hint").textContent = t === "photo" ? "one photo" : t === "voice" ? "up to 30 s" : "up to 280 characters";
+  $("#p2Hint").textContent = "add any — a photo, a sound or a few words";
+  markTabs();
 }
+function markTabs() { if (!P) return; const has = { photo: !!P.photo, voice: !!P.audio, text: !!($("#p2TextArea").value.trim()) };
+  $$("#p2Tabs button").forEach(b => b.classList.toggle("has", has[b.dataset.t])); }
+$("#p2TextArea").addEventListener("input", markTabs);
 $$("#p2Tabs button").forEach(b => b.onclick = () => setTab(b.dataset.t));
 $("#p2File").onchange = async e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
-  try { P.photo = await resizeImage(f, 1000); const g = $("#p2Guide"); g.style.backgroundImage = `url('${P.photo}')`; g.classList.add("has"); g.animate([{ transform: "scale(.94)" }, { transform: "none" }], { duration: 400, easing: "cubic-bezier(.2,.9,.25,1.2)" }); }
+  try { P.photo = await resizeImage(f, 1000); const g = $("#p2Guide"); g.style.backgroundImage = `url('${P.photo}')`; g.classList.add("has"); markTabs(); g.animate([{ transform: "scale(.94)" }, { transform: "none" }], { duration: 400, easing: "cubic-bezier(.2,.9,.25,1.2)" }); }
   catch (err) { toast("couldn't read that photo"); }
 };
 function resizeImage(file, max) {
@@ -1424,23 +1426,24 @@ $("#p2Rec").onclick = async () => {
     const chunks = []; rec = new MediaRecorder(st); rec.ondataavailable = e => chunks.push(e.data);
     rec.onstop = () => { st.getTracks().forEach(t => t.stop()); clearInterval(recT); $("#p2Rec").classList.remove("on"); $("#p2Wave").classList.remove("rec");
       const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" }); P.dur = (Date.now() - recStart) / 1000;
-      const fr = new FileReader(); fr.onload = () => { P.audio = fr.result; const a = $("#p2Audio"); a.src = P.audio; a.hidden = false; }; fr.readAsDataURL(blob); };
+      const fr = new FileReader(); fr.onload = () => { P.audio = fr.result; const a = $("#p2Audio"); a.src = P.audio; a.hidden = false; markTabs(); }; fr.readAsDataURL(blob); };
     rec.start(); recStart = Date.now(); $("#p2Rec").classList.add("on"); $("#p2Wave").classList.add("rec");
     recT = setInterval(() => { const s = Math.floor((Date.now() - recStart) / 1000); $("#p2Timer").textContent = `0:${pad(s)}`; if (s >= 30) rec.stop(); }, 250);
   } catch (e) { toast("microphone not allowed"); }
 };
 $("#p2Next").onclick = () => {
-  if (P.type === "photo" && !P.photo) { toast("take a photo first"); return; }
-  if (P.type === "voice" && !P.audio) { toast("record something first"); return; }
-  if (P.type === "text") { P.text = $("#p2TextArea").value.trim(); if (!P.text) { toast("write something first"); return; } }
+  P.text = $("#p2TextArea").value.trim();
+  if (!P.photo && !P.audio && !P.text) { toast("add a photo, a sound or a few words"); return; }
+  P.type = P.photo ? "photo" : P.audio ? "voice" : "text";   // what leads the preview
   go("post3", {});
 };
+const postKinds = () => [P.photo && "photo", P.audio && "voice", P.text && "text"].filter(Boolean);
 const targetPlaceName = () => P.newPin ? P.newName : placeById(P.pid).name;
 const draftMat = () => ({ id: "draft", type: P.type, src: P.photo, text: P.text, dur: Math.round(P.dur || 0), mine: true });
 views.post3 = () => {
   $("#p3Stamp").innerHTML = stampHTML(draftMat(), { size: "md" });
   $("#p3Title").textContent = P.type === "text" ? "a few words" : P.type === "voice" ? "a sound" : "a small thing";
-  $("#p3Meta").textContent = `${P.type} · ${targetPlaceName()}`;
+  $("#p3Meta").textContent = `${postKinds().join(" + ")} · ${targetPlaceName()}`;
   $("#p3Where").textContent = `to ${targetPlaceName()}`;
   const setWho = () => { $("#p3Name").textContent = S.name; $$("#p3Who button").forEach(b => b.classList.toggle("on", (b.dataset.who === "anon") === P.anon)); };
   setWho();
@@ -1451,10 +1454,10 @@ views.post3 = () => {
 $("#p3Post").onclick = () => {
   let pid = P.pid;
   if (P.newPin) { pid = "u" + Date.now(); S.pins.push({ id: pid, name: P.newName, lat: P.lat ?? S.me.lat, lng: P.lng ?? S.me.lng, mood: "a new pin, found on foot", mine: true }); }
-  const m = { id: "x" + Date.now(), place: pid, type: P.type, author: P.anon ? "anonymous" : S.name, time: "just now · " + timeNow(),
-    note: $("#p3Note").value.trim(), mine: true, ts: Date.now(), comments: P.comments };
-  if (P.type === "photo") m.src = P.photo; if (P.type === "text") m.text = P.text; if (P.type === "voice") { m.audio = P.audio; m.dur = Math.round(P.dur || 5); }
-  S.posts.push(m); save(); selPid = pid;
+  const made = postKinds().map((k, i) => { const m = { id: "x" + Date.now() + i, place: pid, type: k, author: P.anon ? "anonymous" : S.name, time: "just now · " + timeNow(),
+      note: i === 0 ? $("#p3Note").value.trim() : "", mine: true, ts: Date.now() + i, comments: P.comments };
+    if (k === "photo") m.src = P.photo; if (k === "text") m.text = P.text; if (k === "voice") { m.audio = P.audio; m.dur = Math.round(P.dur || 5); } return m; });
+  S.posts.push(...made); save(); selPid = pid; const m = made[0];
   P = null; $("#p1Name").value = ""; $("#p2TextArea").value = ""; $("#p3Note").value = ""; $("#p2Guide").style.backgroundImage = ""; $("#p2Guide").classList.remove("has"); $("#p2Audio").hidden = true; $("#p2Timer").textContent = "0:00";
   stack = [{ id: "posted", params: { mid: m.id } }]; render(1); vib([10, 30, 10]);
 };
@@ -1705,6 +1708,9 @@ function runIntro() {
   function finish() { el.classList.add("out"); setTimeout(() => el.remove(), 650); introFinished(); }
 }
 /* ---------------- boot ---------------- */
+{ const before = S.saved.length; S.saved = S.saved.filter(id => matById(id));
+  if (S.saved.length < 5) { for (const m of SEED.materials) { if (S.saved.length >= 6) break; if (m.type === "photo" && /assets\/m\//.test(m.src) && !S.saved.includes(m.id) && hashNum(m.id) % 4 === 0) { S.saved.push(m.id); S.savedAt[m.id] = dateOf(m).getTime(); } } }
+  if (S.saved.length !== before) save(); }
 selPid = null; appEl.classList.toggle("orig", !!S.orig);
 refresh();
 if (S.mode === "gps") startGPS();

@@ -297,21 +297,21 @@
   "file": "bakery1.jpg"
  },
  "arbor1": {
-  "title": "File:Hanbat Treegarden West Flowers.JPG",
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Hanbat_Treegarden_West_Flowers.JPG/960px-Hanbat_Treegarden_West_Flowers.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Hanbat_Treegarden_West_Flowers.JPG",
-  "author": "Created by 람다람쥐",
-  "license": "CC BY-SA 3.0",
-  "ar": 1.499,
+  "title": "File:White pine at West Garden of Hanbat Arboretum 1.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/White_pine_at_West_Garden_of_Hanbat_Arboretum_1.jpg/960px-White_pine_at_West_Garden_of_Hanbat_Arboretum_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:White_pine_at_West_Garden_of_Hanbat_Arboretum_1.jpg",
+  "author": "Ryuch",
+  "license": "CC BY-SA 4.0",
+  "ar": 0.486,
   "file": "arbor1.jpg"
  },
  "arbor2": {
-  "title": "File:Hanbat Aboretum Garden under the Moon.jpg",
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Hanbat_Aboretum_Garden_under_the_Moon.jpg/960px-Hanbat_Aboretum_Garden_under_the_Moon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Hanbat_Aboretum_Garden_under_the_Moon.jpg",
+  "title": "File:White pine at West Garden of Hanbat Arboretum 2.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/White_pine_at_West_Garden_of_Hanbat_Arboretum_2.jpg/960px-White_pine_at_West_Garden_of_Hanbat_Arboretum_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:White_pine_at_West_Garden_of_Hanbat_Arboretum_2.jpg",
   "author": "Ryuch",
   "license": "CC BY-SA 4.0",
-  "ar": 2.054,
+  "ar": 0.486,
   "file": "arbor2.jpg"
  },
  "museum1": {
@@ -394,24 +394,6 @@
   "license": "CC BY 2.0",
   "ar": 1.333,
   "file": "crosswalk1.jpg"
- },
- "notebook1": {
-  "title": "File:Vernon Royal Line notebook owned by Jim Morrison.jpg",
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Vernon_Royal_Line_notebook_owned_by_Jim_Morrison.jpg/960px-Vernon_Royal_Line_notebook_owned_by_Jim_Morrison.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Vernon_Royal_Line_notebook_owned_by_Jim_Morrison.jpg",
-  "author": "Superraptor123",
-  "license": "CC BY-SA 4.0",
-  "ar": 1.62,
-  "file": "notebook1.jpg"
- },
- "notebook2": {
-  "title": "File:(Sherwin Carlquist field notebook from 1951-1961 expedition to California, Mexico, and Oahu) - DPLA - 90500d2dbd714ae24456a0daa6f83b37 (page 102).jpg",
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/%28Sherwin_Carlquist_field_notebook_from_1951-1961_expedition_to_California%2C_Mexico%2C_and_Oahu%29_-_DPLA_-_90500d2dbd714ae24456a0daa6f83b37_%28page_102%29.jpg/960px-%28Sherwin_Carlquist_field_notebook_from_1951-1961_expedition_to_California%2C_Mexico%2C_and_Oahu%29_-_DPLA_-_90500d2dbd714ae24456a0daa6f83b37_%28page_102%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:(Sherwin_Carlquist_field_notebook_from_1951-1961_expedition_to_California,_Mexico,_and_Oahu)_-_DPLA_-_90500d2dbd714ae24456a0daa6f83b37_(page_102).jpg",
-  "author": "Carlquist, Sherwin John, 1930-2021",
-  "license": "CC BY 4.0",
-  "ar": 0.698,
-  "file": "notebook2.jpg"
  },
  "sticker1": {
   "title": "File:Tuas Lamp Post 1.jpg",
@@ -700,5 +682,491 @@
   "license": "CC BY 4.0",
   "ar": 2.5,
   "file": "window1.jpg"
+ },
+ "jmarket1": {
+  "title": "File:Daejeon Jungang Market 1.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Daejeon_Jungang_Market_1.jpg/960px-Daejeon_Jungang_Market_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Daejeon_Jungang_Market_1.jpg",
+  "author": "Ryan Bodenstein",
+  "license": "CC BY 2.0",
+  "ar": 0.822,
+  "file": "jmarket1.jpg"
+ },
+ "jmarket2": {
+  "title": "File:Daejeon Jungang Market.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Daejeon_Jungang_Market.jpg/960px-Daejeon_Jungang_Market.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Daejeon_Jungang_Market.jpg",
+  "author": "Minseong Kim",
+  "license": "CC BY-SA 4.0",
+  "ar": 0.87,
+  "file": "jmarket2.jpg"
+ },
+ "uam1": {
+  "title": "File:Korea-Daejeon-Uam Historic Park-03.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Korea-Daejeon-Uam_Historic_Park-03.jpg/960px-Korea-Daejeon-Uam_Historic_Park-03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Korea-Daejeon-Uam_Historic_Park-03.jpg",
+  "author": "Jo",
+  "license": "CC BY 2.0",
+  "ar": 1.493,
+  "file": "uam1.jpg"
+ },
+ "uam2": {
+  "title": "File:Korea-Daejeon-Uam Historic Park-04.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Korea-Daejeon-Uam_Historic_Park-04.jpg/960px-Korea-Daejeon-Uam_Historic_Park-04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Korea-Daejeon-Uam_Historic_Park-04.jpg",
+  "author": "Jo",
+  "license": "CC BY 2.0",
+  "ar": 0.67,
+  "file": "uam2.jpg"
+ },
+ "uam3": {
+  "title": "File:Korea-Daejeon-Uam Historic Park-05.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Korea-Daejeon-Uam_Historic_Park-05.jpg/960px-Korea-Daejeon-Uam_Historic_Park-05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Korea-Daejeon-Uam_Historic_Park-05.jpg",
+  "author": "Jo",
+  "license": "CC BY 2.0",
+  "ar": 0.67,
+  "file": "uam3.jpg"
+ },
+ "gyejok1": {
+  "title": "File:Daejeon southern cityscape from Gyejoksan (cropped).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Daejeon_southern_cityscape_from_Gyejoksan_%28cropped%29.jpg/960px-Daejeon_southern_cityscape_from_Gyejoksan_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Daejeon_southern_cityscape_from_Gyejoksan_(cropped).jpg",
+  "author": "Yoo Chung",
+  "license": "CC BY-SA 2.5",
+  "ar": 2.612,
+  "file": "gyejok1.jpg"
+ },
+ "gyejok2": {
+  "title": "File:Daejeon southern cityscape from Gyejoksan.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Daejeon_southern_cityscape_from_Gyejoksan.jpg/960px-Daejeon_southern_cityscape_from_Gyejoksan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Daejeon_southern_cityscape_from_Gyejoksan.jpg",
+  "author": "Yoo Chung",
+  "license": "CC BY-SA 2.5",
+  "ar": 1.496,
+  "file": "gyejok2.jpg"
+ },
+ "gyejok3": {
+  "title": "File:Gyejoksan Fortress.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Gyejoksan_Fortress.jpg/960px-Gyejoksan_Fortress.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Gyejoksan_Fortress.jpg",
+  "author": "Yoo Chung",
+  "license": "CC BY-SA 3.0",
+  "ar": 1.496,
+  "file": "gyejok3.jpg"
+ },
+ "seodaejeon1": {
+  "title": "File:Seodaejeon park.JPG",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Seodaejeon_park.JPG/960px-Seodaejeon_park.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Seodaejeon_park.JPG",
+  "author": "ryuch",
+  "license": "CC BY-SA 3.0",
+  "ar": 1.776,
+  "file": "seodaejeon1.jpg"
+ },
+ "citypark1": {
+  "title": "File:Reading in the garden, (15468717167).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Reading_in_the_garden%2C_%2815468717167%29.jpg/960px-Reading_in_the_garden%2C_%2815468717167%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Reading_in_the_garden,_(15468717167).jpg",
+  "author": "David McSpadden",
+  "license": "CC BY 2.0",
+  "ar": 1.7,
+  "file": "citypark1.jpg"
+ },
+ "cnu1": {
+  "title": "File:Chungnam National University Law School Building N12.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Chungnam_National_University_Law_School_Building_N12.jpg/960px-Chungnam_National_University_Law_School_Building_N12.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Chungnam_National_University_Law_School_Building_N12.jpg",
+  "author": "Deuterium 001",
+  "license": "CC BY 4.0",
+  "ar": 1.499,
+  "file": "cnu1.jpg"
+ },
+ "cnu2": {
+  "title": "File:Chungnam University main gate.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Chungnam_University_main_gate.jpg/960px-Chungnam_University_main_gate.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Chungnam_University_main_gate.jpg",
+  "author": "Ricksinkorea",
+  "license": "CC BY-SA 3.0",
+  "ar": 1.481,
+  "file": "cnu2.jpg"
+ },
+ "cnu3": {
+  "title": "File:Cherry Blossoms Chungnam University.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Cherry_Blossoms_Chungnam_University.jpg/960px-Cherry_Blossoms_Chungnam_University.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Cherry_Blossoms_Chungnam_University.jpg",
+  "author": "Ricksinkorea",
+  "license": "CC BY-SA 3.0",
+  "ar": 0.75,
+  "file": "cnu3.jpg"
+ },
+ "gingkoroad1": {
+  "title": "File:Meiji Jingu Gaien Ginkgo Festival (53442108010).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Meiji_Jingu_Gaien_Ginkgo_Festival_%2853442108010%29.jpg/960px-Meiji_Jingu_Gaien_Ginkgo_Festival_%2853442108010%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Meiji_Jingu_Gaien_Ginkgo_Festival_(53442108010).jpg",
+  "author": "Dick Thomas Johnson from Tokyo, Japan",
+  "license": "CC BY 2.0",
+  "ar": 0.667,
+  "file": "gingkoroad1.jpg"
+ },
+ "gingkoroad2": {
+  "title": "File:Ginkgo Road (234462743).jpeg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Ginkgo_Road_%28234462743%29.jpeg/960px-Ginkgo_Road_%28234462743%29.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Ginkgo_Road_(234462743).jpeg",
+  "author": "Daichi Onodera",
+  "license": "CC BY 3.0",
+  "ar": 0.668,
+  "file": "gingkoroad2.jpg"
+ },
+ "cityhall1": {
+  "title": "File:Skylight in the abandoned City Hall Station (32155).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Skylight_in_the_abandoned_City_Hall_Station_%2832155%29.jpg/960px-Skylight_in_the_abandoned_City_Hall_Station_%2832155%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Skylight_in_the_abandoned_City_Hall_Station_(32155).jpg",
+  "author": "Rhododendrites",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.387,
+  "file": "cityhall1.jpg"
+ },
+ "cityhall2": {
+  "title": "File:DJET City Hall Station-Exit No 8.JPG",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/DJET_City_Hall_Station-Exit_No_8.JPG/960px-DJET_City_Hall_Station-Exit_No_8.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:DJET_City_Hall_Station-Exit_No_8.JPG",
+  "author": "IRTC1015",
+  "license": "Public domain",
+  "ar": 0.75,
+  "file": "cityhall2.jpg"
+ },
+ "bomun1": {
+  "title": "File:Two people viewing sunset from Bomunsan (mountain) Fortress in Daejeon, Korea.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Two_people_viewing_sunset_from_Bomunsan_%28mountain%29_Fortress_in_Daejeon%2C_Korea.jpg/960px-Two_people_viewing_sunset_from_Bomunsan_%28mountain%29_Fortress_in_Daejeon%2C_Korea.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Two_people_viewing_sunset_from_Bomunsan_(mountain)_Fortress_in_Daejeon,_Korea.jpg",
+  "author": "Pmlydon",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.431,
+  "file": "bomun1.jpg"
+ },
+ "nightview1": {
+  "title": "File:Crossing Roads (192839895).jpeg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Crossing_Roads_%28192839895%29.jpeg/960px-Crossing_Roads_%28192839895%29.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Crossing_Roads_(192839895).jpeg",
+  "author": "Mathew Schwartz",
+  "license": "CC BY 3.0",
+  "ar": 2.0,
+  "file": "nightview1.jpg"
+ },
+ "bridge1": {
+  "title": "File:Perth (AU), Elizabeth Quay Bridge -- 2019 -- 0375-9.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Perth_%28AU%29%2C_Elizabeth_Quay_Bridge_--_2019_--_0375-9.jpg/960px-Perth_%28AU%29%2C_Elizabeth_Quay_Bridge_--_2019_--_0375-9.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Perth_(AU),_Elizabeth_Quay_Bridge_--_2019_--_0375-9.jpg",
+  "author": "Dietmar Rabich",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.387,
+  "file": "bridge1.jpg"
+ },
+ "bridge2": {
+  "title": "File:Perth (AU), Elizabeth Quay Bridge -- 2019 -- 0346-8 (crop 2).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Perth_%28AU%29%2C_Elizabeth_Quay_Bridge_--_2019_--_0346-8_%28crop_2%29.jpg/960px-Perth_%28AU%29%2C_Elizabeth_Quay_Bridge_--_2019_--_0346-8_%28crop_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Perth_(AU),_Elizabeth_Quay_Bridge_--_2019_--_0346-8_(crop_2).jpg",
+  "author": "Dietmar Rabich",
+  "license": "CC BY-SA 4.0",
+  "ar": 2.0,
+  "file": "bridge2.jpg"
+ },
+ "pond2": {
+  "title": "File:Lotus Pond and Manharu Pavillion 02.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Lotus_Pond_and_Manharu_Pavillion_02.jpg/960px-Lotus_Pond_and_Manharu_Pavillion_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Lotus_Pond_and_Manharu_Pavillion_02.jpg",
+  "author": "Bernard Gagnon",
+  "license": "CC0",
+  "ar": 1.499,
+  "file": "pond2.jpg"
+ },
+ "museumext1": {
+  "title": "File:Herbert and Katherine Jacobs House I, Toepfer Avenue and Birch Avenue, Westmorland, Madison, WI - 52788193235.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Herbert_and_Katherine_Jacobs_House_I%2C_Toepfer_Avenue_and_Birch_Avenue%2C_Westmorland%2C_Madison%2C_WI_-_52788193235.jpg/960px-Herbert_and_Katherine_Jacobs_House_I%2C_Toepfer_Avenue_and_Birch_Avenue%2C_Westmorland%2C_Madison%2C_WI_-_52788193235.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Herbert_and_Katherine_Jacobs_House_I,_Toepfer_Avenue_and_Birch_Avenue,_Westmorland,_Madison,_WI_-_52788193235.jpg",
+  "author": "w_lemay",
+  "license": "CC BY-SA 2.0",
+  "ar": 1.333,
+  "file": "museumext1.jpg"
+ },
+ "museumext2": {
+  "title": "File:Herbert and Katherine Jacobs House I, Toepfer Avenue and Birch Avenue, Westmorland, Madison, WI - 52788026084.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Herbert_and_Katherine_Jacobs_House_I%2C_Toepfer_Avenue_and_Birch_Avenue%2C_Westmorland%2C_Madison%2C_WI_-_52788026084.jpg/960px-Herbert_and_Katherine_Jacobs_House_I%2C_Toepfer_Avenue_and_Birch_Avenue%2C_Westmorland%2C_Madison%2C_WI_-_52788026084.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Herbert_and_Katherine_Jacobs_House_I,_Toepfer_Avenue_and_Birch_Avenue,_Westmorland,_Madison,_WI_-_52788026084.jpg",
+  "author": "w_lemay",
+  "license": "CC BY-SA 2.0",
+  "ar": 1.333,
+  "file": "museumext2.jpg"
+ },
+ "sciencem1": {
+  "title": "File:Fossil Exhibit at Houston Museum of Natural Science at Morian Hall of Paleontology.JPG",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Fossil_Exhibit_at_Houston_Museum_of_Natural_Science_at_Morian_Hall_of_Paleontology.JPG/960px-Fossil_Exhibit_at_Houston_Museum_of_Natural_Science_at_Morian_Hall_of_Paleontology.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Fossil_Exhibit_at_Houston_Museum_of_Natural_Science_at_Morian_Hall_of_Paleontology.JPG",
+  "author": "Agsftw",
+  "license": "CC BY-SA 3.0",
+  "ar": 0.665,
+  "file": "sciencem1.jpg"
+ },
+ "sciencem2": {
+  "title": "File:Tyrannosaurus exhibit at the Houston Museum of Natural Science Morian Hall of Paleontology.JPG",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Tyrannosaurus_exhibit_at_the_Houston_Museum_of_Natural_Science_Morian_Hall_of_Paleontology.JPG/960px-Tyrannosaurus_exhibit_at_the_Houston_Museum_of_Natural_Science_Morian_Hall_of_Paleontology.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Tyrannosaurus_exhibit_at_the_Houston_Museum_of_Natural_Science_Morian_Hall_of_Paleontology.JPG",
+  "author": "Agsftw",
+  "license": "CC BY-SA 3.0",
+  "ar": 1.545,
+  "file": "sciencem2.jpg"
+ },
+ "campus1": {
+  "title": "File:University Symbols.JPG",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/University_Symbols.JPG/960px-University_Symbols.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:University_Symbols.JPG",
+  "author": "Yerbol Nisanbayev",
+  "license": "CC BY 3.0",
+  "ar": 0.748,
+  "file": "campus1.jpg"
+ },
+ "campus2": {
+  "title": "File:Leafy Street near Ewha Campus.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Leafy_Street_near_Ewha_Campus.jpg/960px-Leafy_Street_near_Ewha_Campus.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Leafy_Street_near_Ewha_Campus.jpg",
+  "author": "Ken Eckert",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.776,
+  "file": "campus2.jpg"
+ },
+ "footbath1": {
+  "title": "File:Ashiyu in Yamaga Onsen.png",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Ashiyu_in_Yamaga_Onsen.png/960px-Ashiyu_in_Yamaga_Onsen.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Ashiyu_in_Yamaga_Onsen.png",
+  "author": "STA3816",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.333,
+  "file": "footbath1.jpg"
+ },
+ "oldstreet2": {
+  "title": "File:Streets of Seoul - Flickr - Sergiy Galyonkin.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Streets_of_Seoul_-_Flickr_-_Sergiy_Galyonkin.jpg/960px-Streets_of_Seoul_-_Flickr_-_Sergiy_Galyonkin.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Streets_of_Seoul_-_Flickr_-_Sergiy_Galyonkin.jpg",
+  "author": "Sergiy Galyonkin from Raleigh, USA",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.453,
+  "file": "oldstreet2.jpg"
+ },
+ "platform1": {
+  "title": "File:Korea-Busan Train Station 11-10459.JPG",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Korea-Busan_Train_Station_11-10459.JPG/960px-Korea-Busan_Train_Station_11-10459.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Korea-Busan_Train_Station_11-10459.JPG",
+  "author": "Steve46814",
+  "license": "CC BY-SA 3.0",
+  "ar": 1.333,
+  "file": "platform1.jpg"
+ },
+ "mkt1": {
+  "title": "File:Korea-Gyeongju-Seongdong Market-Fish store-01.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Korea-Gyeongju-Seongdong_Market-Fish_store-01.jpg/960px-Korea-Gyeongju-Seongdong_Market-Fish_store-01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Korea-Gyeongju-Seongdong_Market-Fish_store-01.jpg",
+  "author": "riNux from Taipei, Taiwan",
+  "license": "CC BY-SA 2.0",
+  "ar": 1.505,
+  "file": "mkt1.jpg"
+ },
+ "mkt2": {
+  "title": "File:Korea-Gyeongju-Seongdong Market-Matsutake shop-01E.jpg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Korea-Gyeongju-Seongdong_Market-Matsutake_shop-01E.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "page": "https://commons.wikimedia.org/wiki/File:Korea-Gyeongju-Seongdong_Market-Matsutake_shop-01E.jpg",
+  "author": "riNux from Taipei, Taiwan",
+  "license": "CC BY-SA 2.0",
+  "ar": 1.333,
+  "file": "mkt2.jpg"
+ },
+ "mkt3": {
+  "title": "File:Korea-Gyeongju-Seongdong Market-Fruit shop-01.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Korea-Gyeongju-Seongdong_Market-Fruit_shop-01.jpg/960px-Korea-Gyeongju-Seongdong_Market-Fruit_shop-01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Korea-Gyeongju-Seongdong_Market-Fruit_shop-01.jpg",
+  "author": "riNux from Taipei, Taiwan",
+  "license": "CC BY-SA 2.0",
+  "ar": 1.505,
+  "file": "mkt3.jpg"
+ },
+ "dam1": {
+  "title": "File:Daecheong Dam.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Daecheong_Dam.jpg/960px-Daecheong_Dam.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Daecheong_Dam.jpg",
+  "author": "Yoo Chung",
+  "license": "CC BY-SA 2.5",
+  "ar": 1.496,
+  "file": "dam1.jpg"
+ },
+ "dam2": {
+  "title": "File:Daecheong Dam after rain - 대청댐.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Daecheong_Dam_after_rain_-_%EB%8C%80%EC%B2%AD%EB%8C%90.jpg/960px-Daecheong_Dam_after_rain_-_%EB%8C%80%EC%B2%AD%EB%8C%90.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Daecheong_Dam_after_rain_-_%EB%8C%80%EC%B2%AD%EB%8C%90.jpg",
+  "author": "Rickinasia",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.487,
+  "file": "dam2.jpg"
+ },
+ "dam3": {
+  "title": "File:Daecheong Dam Water Culture Center - 대청댐물문화관.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Daecheong_Dam_Water_Culture_Center_-_%EB%8C%80%EC%B2%AD%EB%8C%90%EB%AC%BC%EB%AC%B8%ED%99%94%EA%B4%80.jpg/960px-Daecheong_Dam_Water_Culture_Center_-_%EB%8C%80%EC%B2%AD%EB%8C%90%EB%AC%BC%EB%AC%B8%ED%99%94%EA%B4%80.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Daecheong_Dam_Water_Culture_Center_-_%EB%8C%80%EC%B2%AD%EB%8C%90%EB%AC%BC%EB%AC%B8%ED%99%94%EA%B4%80.jpg",
+  "author": "Rickinasia",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.481,
+  "file": "dam3.jpg"
+ },
+ "reeds1": {
+  "title": "File:Reeds at sunset (1986149432).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Reeds_at_sunset_%281986149432%29.jpg/960px-Reeds_at_sunset_%281986149432%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Reeds_at_sunset_(1986149432).jpg",
+  "author": "Alosh Bennett from Hyderabad, India",
+  "license": "CC BY 2.0",
+  "ar": 1.333,
+  "file": "reeds1.jpg"
+ },
+ "reeds2": {
+  "title": "File:Sunset Reeds.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Sunset_Reeds.jpg/960px-Sunset_Reeds.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Sunset_Reeds.jpg",
+  "author": "Dominique Dubied",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.499,
+  "file": "reeds2.jpg"
+ },
+ "hnk1": {
+  "title": "File:Traditional hanok house with wooden doors along a steeply sloping street in Bukchon Hanok Village Seoul.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Traditional_hanok_house_with_wooden_doors_along_a_steeply_sloping_street_in_Bukchon_Hanok_Village_Seoul.jpg/960px-Traditional_hanok_house_with_wooden_doors_along_a_steeply_sloping_street_in_Bukchon_Hanok_Village_Seoul.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Traditional_hanok_house_with_wooden_doors_along_a_steeply_sloping_street_in_Bukchon_Hanok_Village_Seoul.jpg",
+  "author": "Basile Morin",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.333,
+  "file": "hnk1.jpg"
+ },
+ "hnk2": {
+  "title": "File:Bukchon-ro 11-gil street with hanok houses at blue hour in Bukchon Hanok Village Seoul.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Bukchon-ro_11-gil_street_with_hanok_houses_at_blue_hour_in_Bukchon_Hanok_Village_Seoul.jpg/960px-Bukchon-ro_11-gil_street_with_hanok_houses_at_blue_hour_in_Bukchon_Hanok_Village_Seoul.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Bukchon-ro_11-gil_street_with_hanok_houses_at_blue_hour_in_Bukchon_Hanok_Village_Seoul.jpg",
+  "author": "Basile Morin",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.499,
+  "file": "hnk2.jpg"
+ },
+ "hnk3": {
+  "title": "File:Bukchon-ro 11-gil street with hanok houses at sunrise in Bukchon Hanok Village Seoul.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Bukchon-ro_11-gil_street_with_hanok_houses_at_sunrise_in_Bukchon_Hanok_Village_Seoul.jpg/960px-Bukchon-ro_11-gil_street_with_hanok_houses_at_sunrise_in_Bukchon_Hanok_Village_Seoul.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Bukchon-ro_11-gil_street_with_hanok_houses_at_sunrise_in_Bukchon_Hanok_Village_Seoul.jpg",
+  "author": "Basile Morin",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.499,
+  "file": "hnk3.jpg"
+ },
+ "mtrail1": {
+  "title": "File:Wooden staircase along Yeongsil Trail with the mountains of Hallasan Park Jeju Island South Korea.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Wooden_staircase_along_Yeongsil_Trail_with_the_mountains_of_Hallasan_Park_Jeju_Island_South_Korea.jpg/960px-Wooden_staircase_along_Yeongsil_Trail_with_the_mountains_of_Hallasan_Park_Jeju_Island_South_Korea.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Wooden_staircase_along_Yeongsil_Trail_with_the_mountains_of_Hallasan_Park_Jeju_Island_South_Korea.jpg",
+  "author": "Basile Morin",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.62,
+  "file": "mtrail1.jpg"
+ },
+ "mtrail2": {
+  "title": "File:Korea Bukhansan Mountain 20140731 18 (14637835040).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Korea_Bukhansan_Mountain_20140731_18_%2814637835040%29.jpg/960px-Korea_Bukhansan_Mountain_20140731_18_%2814637835040%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Korea_Bukhansan_Mountain_20140731_18_(14637835040).jpg",
+  "author": "Republic of  Korea from Seoul, Republic of Korea",
+  "license": "CC BY-SA 2.0",
+  "ar": 0.64,
+  "file": "mtrail2.jpg"
+ },
+ "mtrail3": {
+  "title": "File:Korea Bukhansan Mountain 20140731 19 (14637990857).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Korea_Bukhansan_Mountain_20140731_19_%2814637990857%29.jpg/960px-Korea_Bukhansan_Mountain_20140731_19_%2814637990857%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Korea_Bukhansan_Mountain_20140731_19_(14637990857).jpg",
+  "author": "Republic of  Korea from Seoul, Republic of Korea",
+  "license": "CC BY-SA 2.0",
+  "ar": 1.858,
+  "file": "mtrail3.jpg"
+ },
+ "alley1": {
+  "title": "File:Flowery alley lined with hanok houses and red rosebush in Bukchon Hanok Village Seoul.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Flowery_alley_lined_with_hanok_houses_and_red_rosebush_in_Bukchon_Hanok_Village_Seoul.jpg/960px-Flowery_alley_lined_with_hanok_houses_and_red_rosebush_in_Bukchon_Hanok_Village_Seoul.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Flowery_alley_lined_with_hanok_houses_and_red_rosebush_in_Bukchon_Hanok_Village_Seoul.jpg",
+  "author": "Basile Morin",
+  "license": "CC BY-SA 4.0",
+  "ar": 0.713,
+  "file": "alley1.jpg"
+ },
+ "park1": {
+  "title": "File:2019-11-19 15 37 32 Korean Dogwood leaves in autumn along a walking path within Horsepen Run Stream Valley Park in Oak Hill, Fairfax County, Virginia.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/2019-11-19_15_37_32_Korean_Dogwood_leaves_in_autumn_along_a_walking_path_within_Horsepen_Run_Stream_Valley_Park_in_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg/960px-2019-11-19_15_37_32_Korean_Dogwood_leaves_in_autumn_along_a_walking_path_within_Horsepen_Run_Stream_Valley_Park_in_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:2019-11-19_15_37_32_Korean_Dogwood_leaves_in_autumn_along_a_walking_path_within_Horsepen_Run_Stream_Valley_Park_in_Oak_Hill,_Fairfax_County,_Virginia.jpg",
+  "author": "Famartin",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.333,
+  "file": "park1.jpg"
+ },
+ "park2": {
+  "title": "File:2019-11-19 15 37 14 Korean Dogwood leaves in autumn along a walking path within Horsepen Run Stream Valley Park in Oak Hill, Fairfax County, Virginia.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/2019-11-19_15_37_14_Korean_Dogwood_leaves_in_autumn_along_a_walking_path_within_Horsepen_Run_Stream_Valley_Park_in_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg/960px-2019-11-19_15_37_14_Korean_Dogwood_leaves_in_autumn_along_a_walking_path_within_Horsepen_Run_Stream_Valley_Park_in_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:2019-11-19_15_37_14_Korean_Dogwood_leaves_in_autumn_along_a_walking_path_within_Horsepen_Run_Stream_Valley_Park_in_Oak_Hill,_Fairfax_County,_Virginia.jpg",
+  "author": "Famartin",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.333,
+  "file": "park2.jpg"
+ },
+ "park3": {
+  "title": "File:Dülmen, Wildpark -- 2015 -- 8894-8.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/D%C3%BClmen%2C_Wildpark_--_2015_--_8894-8.jpg/960px-D%C3%BClmen%2C_Wildpark_--_2015_--_8894-8.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Wildpark_--_2015_--_8894-8.jpg",
+  "author": "Dietmar Rabich",
+  "license": "CC BY-SA 4.0",
+  "ar": 1.499,
+  "file": "park3.jpg"
+ },
+ "fountain1": {
+  "title": "File:Korea June 10 Summer 20130610 01 (9021906922).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Korea_June_10_Summer_20130610_01_%289021906922%29.jpg/960px-Korea_June_10_Summer_20130610_01_%289021906922%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Korea_June_10_Summer_20130610_01_(9021906922).jpg",
+  "author": "Korea.net / Korean Culture and Information Service (Jeon Han)",
+  "license": "CC BY-SA 2.0",
+  "ar": 1.505,
+  "file": "fountain1.jpg"
+ },
+ "fountain2": {
+  "title": "File:KOCIS Korea Weather Sketch 20130531 02 (8898864107).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/KOCIS_Korea_Weather_Sketch_20130531_02_%288898864107%29.jpg/960px-KOCIS_Korea_Weather_Sketch_20130531_02_%288898864107%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:KOCIS_Korea_Weather_Sketch_20130531_02_(8898864107).jpg",
+  "author": "Korea.net / Korean Culture and Information Service (Jeon Han)",
+  "license": "CC BY-SA 2.0",
+  "ar": 1.763,
+  "file": "fountain2.jpg"
+ },
+ "veg2": {
+  "title": "File:Vegetable Stall, Brigg Market - geograph.org.uk - 1725905.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Vegetable_Stall%2C_Brigg_Market_-_geograph.org.uk_-_1725905.jpg/960px-Vegetable_Stall%2C_Brigg_Market_-_geograph.org.uk_-_1725905.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetable_Stall,_Brigg_Market_-_geograph.org.uk_-_1725905.jpg",
+  "author": "David Wright",
+  "license": "CC BY-SA 2.0",
+  "ar": 1.333,
+  "file": "veg2.jpg"
+ },
+ "riverpath1": {
+  "title": "File:Walking on the riverside path by Achness Falls - geograph.org.uk - 8388616.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Walking_on_the_riverside_path_by_Achness_Falls_-_geograph.org.uk_-_8388616.jpg/960px-Walking_on_the_riverside_path_by_Achness_Falls_-_geograph.org.uk_-_8388616.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Walking_on_the_riverside_path_by_Achness_Falls_-_geograph.org.uk_-_8388616.jpg",
+  "author": "Julian Paren",
+  "license": "CC BY-SA 2.0",
+  "ar": 1.499,
+  "file": "riverpath1.jpg"
+ },
+ "riverpath2": {
+  "title": "File:Riverside path (cycling and walking) by River Exe - geograph.org.uk - 4676364.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Riverside_path_%28cycling_and_walking%29_by_River_Exe_-_geograph.org.uk_-_4676364.jpg/960px-Riverside_path_%28cycling_and_walking%29_by_River_Exe_-_geograph.org.uk_-_4676364.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Riverside_path_(cycling_and_walking)_by_River_Exe_-_geograph.org.uk_-_4676364.jpg",
+  "author": "David Smith",
+  "license": "CC BY-SA 2.0",
+  "ar": 1.333,
+  "file": "riverpath2.jpg"
  }
 }
