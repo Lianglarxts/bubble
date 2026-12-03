@@ -275,16 +275,28 @@ function blobFeed() {
   BL.prev = c; BL.t = now; BL.lastMove = now; blobKick();
 }
 function blobPoke(e) { if (BL.mode === "off") return; BL.rip = Math.min(.045, BL.rip + .03); BL.ripT = 0;
-  if (BL.mode !== "ripple") { const ph = Math.random() * 6.3; for (let i = 0; i < BL.n; i++) BL.vel[i] += Math.sin(i / BL.n * Math.PI * 2 * 3 + ph) * .006 + Math.sin(i / BL.n * Math.PI * 4) * .003; BL.svx += .014; } blobKick(); }
+  if (BL.mode === "bubble") { BL.M = BL.M || { a: [0, 0, 0, 0], b: [0, 0, 0, 0], va: [0, 0, 0, 0], vb: [0, 0, 0, 0] }; const ph = Math.random() * 6.3; BL.M.va[2] += .0016 * Math.cos(2 * ph); BL.M.vb[2] += .0016 * Math.sin(2 * ph); }
+  else if (BL.mode !== "ripple") { const ph = Math.random() * 6.3; for (let i = 0; i < BL.n; i++) BL.vel[i] += Math.sin(i / BL.n * Math.PI * 2 * 3 + ph) * .006 + Math.sin(i / BL.n * Math.PI * 4) * .003; BL.svx += .014; } blobKick(); }
 function blobKick() { BL.live = true; if (!BL.raf) BL.raf = requestAnimationFrame(blobStep); }
 function blobStep(now) {
   BL.raf = 0; const n = BL.n, dragging = now - BL.lastMove < 60;
-  if (!dragging) { BL.vx *= .82; BL.vy *= .82; }
-  const sp = Math.hypot(BL.vx, BL.vy), MAX = BL.mode === "bubble" ? .085 : .07;   // loose, but never more than ~8% off a circle
+  if (!dragging) { const kd = BL.mode === "bubble" ? .9 : .82; BL.vx *= kd; BL.vy *= kd; }
+  const sp = Math.hypot(BL.vx, BL.vy), MAX = .07;
   if (BL.mode === "jelly") {
     let tx = BL.vx * .0035, ty = BL.vy * .0035; const m = Math.hypot(tx, ty); if (m > MAX) { tx *= MAX / m; ty *= MAX / m; }
     BL.svx += ((tx - BL.sx) * .075 - BL.svx * .1); BL.svy += ((ty - BL.sy) * .075 - BL.svy * .1); BL.sx += BL.svx; BL.sy += BL.svy;
-  } else if (BL.mode === "soft" || BL.mode === "droplet" || BL.mode === "bubble") {
+  } else if (BL.mode === "bubble") {
+    // follow the drag lazily (low-pass), so quick finger flicks don't make it twitch
+    BL.fx = (BL.fx || 0) + (BL.vx - (BL.fx || 0)) * .08; BL.fy = (BL.fy || 0) + (BL.vy - (BL.fy || 0)) * .08;
+    const fs = Math.hypot(BL.fx, BL.fy), amt = Math.min(1, fs / 16), ph = Math.atan2(BL.fy, BL.fx);
+    BL.M = BL.M || { a: [0, 0, 0, 0], b: [0, 0, 0, 0], va: [0, 0, 0, 0], vb: [0, 0, 0, 0] };
+    const M = BL.M, tgt = [0, .045 * amt, .085 * amt, .012 * amt];   // mode 1 leans into the drag, mode 2 stretches along it, a whisper of mode 3
+    for (let m = 1; m <= 3; m++) {
+      const ta = tgt[m] * Math.cos(m * ph), tb = tgt[m] * Math.sin(m * ph), k = .012 / m, dmp = .15;   // slow spring, damped to one gentle sway
+      M.va[m] += (ta - M.a[m]) * k - M.va[m] * dmp; M.vb[m] += (tb - M.b[m]) * k - M.vb[m] * dmp; M.a[m] += M.va[m]; M.b[m] += M.vb[m];
+    }
+    for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; let r = 0; for (let m = 1; m <= 3; m++) r += M.a[m] * Math.cos(m * a) + M.b[m] * Math.sin(m * a); BL.off[i] = r; BL.vel[i] = M.va[1] + M.va[2] + M.vb[1] + M.vb[2]; }
+  } else if (BL.mode === "soft" || BL.mode === "droplet") {
     const ux = sp ? BL.vx / sp : 0, uy = sp ? BL.vy / sp : 0, amt = Math.min(1, sp / 18);
     const tmp = new Float32Array(n);
     for (let i = 0; i < n; i++) {
@@ -304,7 +316,8 @@ function blobStep(now) {
   const { cx, cy, R } = circleBox();
   let energy = Math.abs(BL.sx) + Math.abs(BL.sy) + Math.abs(BL.svx) + Math.abs(BL.svy) + sp * .001 + (BL.mode === "ripple" ? (dragging ? 1 : BL.rip) : 0);
   for (let i = 0; i < n; i++) energy += Math.abs(BL.off[i]) + Math.abs(BL.vel[i]);
-  if (energy < .0015 && !dragging) { BL.live = false; BL.off.fill(0); BL.vel.fill(0); BL.sx = BL.sy = BL.svx = BL.svy = BL.rip = 0; blobClip(cx, cy, R); try { placeFx(); } catch (e) {} return; }
+  if (BL.M) for (let m = 1; m <= 3; m++) energy += (Math.abs(BL.M.a[m]) + Math.abs(BL.M.b[m]) + Math.abs(BL.M.va[m]) + Math.abs(BL.M.vb[m])) * 20;
+  if (energy < .0015 && !dragging) { BL.live = false; if (BL.M) { BL.M = null; BL.fx = BL.fy = 0; } BL.off.fill(0); BL.vel.fill(0); BL.sx = BL.sy = BL.svx = BL.svy = BL.rip = 0; blobClip(cx, cy, R); try { placeFx(); } catch (e) {} return; }
   blobClip(cx, cy, R); try { fxEl.style.clipPath = tintEl.style.clipPath; } catch (e) {}
   BL.raf = requestAnimationFrame(blobStep);
 }
@@ -417,7 +430,7 @@ function placeFx() {
 }
 
 /* ---- grass + flowers: a fixed grid in real metres over every green patch, so zooming out makes tufts smaller (never fewer) ---- */
-const GR = { layers: [], tufts: [], ok: false, t: 0, on: (() => { try { return localStorage.getItem("bubble.grass") === "1"; } catch (e) { return false; } })() };
+const GR = { layers: [], tufts: [], ok: false, t: 0, on: (() => { try { return localStorage.getItem("bubble.grass") !== "0"; } catch (e) { return true; } })() };
 const CELL = 9, TUFT_H = 9, GRASS_Z = 14.4;                           // metres
 function isGreen(l) { const id = l.id, sl = l["source-layer"] || "";
   return l.type === "fill" && sl !== "water" && sl !== "building" && !/ice|glacier|sand|beach|rock/.test(id) &&
@@ -571,7 +584,7 @@ function fxLoop(now) {
     }
     const dist = Math.hypot(hx - cx, hy - cy);
     if (dist < R) f.seen = true;
-    if ((f.seen && dist > R * 1.4) || now - f.born > 60000) { FXP.flock = null; FXP.nextFlock = now + rr(14000, 28000); }
+    if ((f.seen && dist > R * 1.4) || now - f.born > 60000) { FXP.flock = null; FXP.nextFlock = now + rr(8000, 16000); }
   }
   if (FXP.flakes.length) {
     fx.fillStyle = K.snow; if (K.snowEdge) { fx.strokeStyle = K.snowEdge; fx.lineWidth = .7; }
